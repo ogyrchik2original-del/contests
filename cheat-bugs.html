@@ -1,0 +1,21 @@
+<h2 class="h1">Частые ошибки: проверь перед отправкой</h2>
+<p>Это ошибки, которые встречались в твоих кодах при разборах. Пробегай список глазами перед тем, как отправить решение.</p>
+<h3 class="h2">Графы</h3>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: инициализация не в том месте</div><p>Массивы <code>dist</code>, <code>par</code>, <code>used</code> обнуляй <b>в начале `run`</b>, а не в конструкторе. Иначе второй запуск от другой вершины даст неверный ответ.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: забыл dist[s] = 0</div><p>Без этого <code>dist[s]</code> остаётся <code>INF</code>, и ни одна релаксация не срабатывает: все расстояния остаются бесконечными.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: вершину не положили в очередь</div><p>В BFS при открытии вершины нужно и поставить <code>dist</code>, и сделать <code>q.pb(v)</code>. Забытая вставка даёт обход только первой вершины.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: индексы 0 и 1</div><p>Если вершины с 1, размеры <code>n+1</code> и циклы <code>FOR(i, 1, n+1)</code>. Цикл от 0 пропускает вершину <code>n</code>, цикл до <code>n</code> включительно выходит за границы.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: устаревшие записи</div><p>В Дейкстре на <code>set</code> при улучшении сначала <code>erase({старое, u})</code>, потом вставка нового. В корзинах 0-k BFS пропускай запись, если <code>dist[v] != d</code>.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: путь до недостижимой вершины</div><p>В <code>path(t)</code> сначала проверь <code>dist[t] == INF</code> и верни пустой путь. Иначе вернёшь одну вершину или зациклишься.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: отрицательные веса</div><p>Дейкстра и 0-k BFS работают только с неотрицательными весами. Для отрицательных нужен Форд–Беллман.</p></div>
+<h3 class="h2">Деревья отрезков</h3>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: push не с теми границами</div><p>В <code>push(v, l, r)</code> передают границы <b>куска вершины</b>, а не границы запроса. Ошибка не видна на маленьких тестах.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: длина куска</div><p>При включительных отрезках длина куска равна <code>r - l + 1</code>. Для левого ребёнка <code>mid - l + 1</code>, для правого <code>r - mid</code>.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: условие «целиком внутри»</div><p>Это <code>ql &lt;= l &amp;&amp; qr &gt;= r</code>. Условие «пересекается» (<code>ql &lt;= r &amp;&amp; qr &gt;= l</code>) сюда не подходит.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: push забыт в query</div><p><code>push</code> нужен и в <code>update</code>, и в <code>query</code>, в третьем случае, перед спуском к детям.</p></div>
+<h3 class="h2">C++ в целом</h3>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: range-for и растущий контейнер</div><p>Если в цикле по <code>b[d]</code> ты же добавляешь элементы в <code>b[d]</code>, используй цикл по индексу: <code>FOR(i, 0, sz(b[d]))</code>.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: сжатие путей в DSU</div><p><code>find</code> должен подниматься до корня: <code>return parent[x] = find(parent[x]);</code>. Возврат прямого родителя даёт неверный ответ.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: размер вектора</div><p><code>vi a; a[0] = 1;</code> пишет в пустой вектор. Сначала <code>resize</code> или <code>assign</code>.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: глубокая рекурсия</div><p>DFS на цепочке из 10^5–10^6 вершин может упасть по стеку. На больших тестах нужна итеративная версия.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: сумма не влезает</div><p>Суммы на отрезках и расстояния держи в <code>int</code> (у тебя это <code>long long</code>). Не сохраняй их в <code>double</code> или в 32-битные типы.</p></div>

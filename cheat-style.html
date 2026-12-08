@@ -1,0 +1,24 @@
+<h2 class="h1">Твой стиль: префикс и шаблоны</h2>
+<p>Короткая шпаргалка по тому, как у тебя устроен код. Все структуры из «Библиотеки» написаны именно в этом стиле, поэтому их можно вставлять без переделки.</p>
+<h3 class="h2">Что означают твои макросы</h3>
+<div class="mtbl-wrap"><table class="mtbl"><thead><tr><th>Запись</th><th>Что значит</th><th>Вместо чего</th></tr></thead><tbody><tr><td><code>int</code></td><td>на самом деле <code>long long</code></td><td>пиши <code>int</code>, а <code>long long</code> считай ошибкой стиля</td></tr><tr><td><code>sz(x)</code></td><td>размер контейнера как число</td><td><code>x.size()</code></td></tr><tr><td><code>all(x)</code></td><td><code>x.begin(), x.end()</code></td><td>в <code>sort</code>, <code>reverse</code>, <code>iota</code>, <code>unique</code></td></tr><tr><td><code>pb</code>, <code>pf</code></td><td><code>push_back</code>, <code>push_front</code></td><td>добавление в конец и в начало</td></tr><tr><td><code>ff</code>, <code>ss</code></td><td><code>first</code>, <code>second</code></td><td>поля пары: <code>p.ff</code>, <code>p.ss</code></td></tr><tr><td><code>mp</code></td><td><code>make_pair</code></td><td>создание пары (чаще хватает <code>{a, b}</code>)</td></tr><tr><td><code>FOR(i, a, b)</code></td><td>цикл <code>i = a .. b-1</code></td><td>правая граница <b>не</b> включается</td></tr><tr><td><code>vi</code>, <code>vvi</code></td><td>вектор чисел, вектор векторов</td><td>массивы и списки смежности</td></tr><tr><td><code>pii</code>, <code>vpii</code>, <code>vvpii</code></td><td>пара, вектор пар, список смежности с весами</td><td>рёбра <code>{v, w}</code></td></tr><tr><td><code>UNIQ(x)</code></td><td>убрать повторы (после <code>sort</code>)</td><td><code>x.erase(unique(all(x)), x.end())</code></td></tr><tr><td><code>INF</code></td><td><code>2e18</code></td><td>бесконечность для расстояний</td></tr></tbody></table></div>
+<h3 class="h2">Три следствия из #define int long long</h3>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: функция main</div><p>Пиши <b>`signed main()`</b>. Запись <code>int main()</code> превращается в <code>long long main()</code> и не компилируется.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: INF и сложение</div><p><code>INF = 2e18</code>. Сумма двух <code>INF</code> ещё помещается (4e18 &lt; 9.2e18), а трёх уже нет. Поэтому перед релаксацией проверяй, что расстояние до вершины не <code>INF</code>, или делай релаксацию только из обработанных вершин.</p></div>
+<div class="mbox trap"><div class="mb-h">ЛОВУШКА: память</div><p><code>int</code> теперь 8 байт: массив из 10^7 чисел занимает 80 МБ. Для больших массивов в задачах с лимитом памяти смотри размер заранее.</p></div>
+<h3 class="h2">Шаблон решения</h3>
+<div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: каркас</div><pre>// префикс: include, макросы, using, INF
+signed main() {
+    ios_base::sync_with_stdio(false); cin.tie(nullptr); cout.tie(nullptr);
+    int n;
+    cin &gt;&gt; n;
+    vi a(n);
+    FOR(i, 0, n) cin &gt;&gt; a[i];
+    // ...
+    return 0;
+}</pre></div>
+<h3 class="h2">Мелкие привычки</h3>
+<p class="li">• Вершины в графах нумеруй с 1 и делай размеры <code>n+1</code>: так проще читать вход.</p>
+<p class="li">• Не смешивай <code>cin</code>/<code>cout</code> и <code>scanf</code>/<code>printf</code> при выключенной синхронизации.</p>
+<p class="li">• Выводи <code>"\n"</code>, а не <code>endl</code>: <code>endl</code> сбрасывает буфер и заметно замедляет вывод больших ответов.</p>
+<p class="li">• Отрезки в деревьях у тебя включительные <code>[l, r]</code>, длина куска <code>r - l + 1</code>.</p>

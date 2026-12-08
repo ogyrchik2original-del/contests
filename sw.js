@@ -1,23 +1,42 @@
-const V = 'vc-v1';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const V = 'vc-v2';
+const SHELL = ['./', './index.html', './style.css', './data.js', './core.js', './runner.js', './app.js',
+  './manifest.webmanifest', './icon-192.png', './icon-512.png', './materials/index.json', './catalog.json'];
+const FRESH = /\/(catalog\.json|materials\/|contests\/|compiler\.js)/;   // сначала сеть, при отказе кэш
+
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+function netFirst(req, ms){
+  return new Promise(resolve => {
+    let done = false;
+    const fallback = () => caches.match(req, {ignoreSearch: true}).then(h => h || Response.error());
+    const t = setTimeout(() => { if (!done) { done = true; fallback().then(resolve); } }, ms);
+    fetch(req).then(res => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); }
+      if (!done) { done = true; clearTimeout(t); resolve(res); }
+    }).catch(() => { if (!done) { done = true; clearTimeout(t); fallback().then(resolve); } });
+  });
+}
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request, {ignoreSearch: true}).then(hit => {
-      if (hit) return hit;
-      return fetch(e.request).then(res => {
-        if (res && res.ok && new URL(e.request.url).origin === location.origin) {
-          const copy = res.clone();
-          caches.open(V).then(c => c.put(e.request, copy));
-        }
-        return res;
-      }).catch(() => e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error());
-    })
-  );
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin === location.origin && FRESH.test(url.pathname)) { e.respondWith(netFirst(req, 3000)); return; }
+  if (url.hostname === 'cdn.jsdelivr.net') {          // Python (Pyodide): один раз скачали, дальше из кэша
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); }
+      return res;
+    })));
+    return;
+  }
+  if (url.origin !== location.origin) return;
+  // оболочка: из кэша, но обновляем в фоне, чтобы правки доезжали со второго открытия
+  e.respondWith(caches.match(req, {ignoreSearch: true}).then(hit => {
+    const net = fetch(req).then(res => { if (res && res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); } return res; }).catch(() => null);
+    if (hit) return hit;
+    return net.then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()));
+  }));
 });
