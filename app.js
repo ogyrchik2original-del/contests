@@ -142,7 +142,7 @@ function renderHome(){
   const online = navigator.onLine;
   shell('Контесты', '<div class="page">' +
     '<div class="hero"><div class="hello">' + hello + (st.name ? ', ' + esc(st.name) : '') + '!</div>' +
-    '<div class="sub">Тренируйся по-настоящему: условия как на муниципальном, свой стиль кода, проверка на тестах прямо здесь.</div>' +
+    '<div class="sub">Готовься к олимпиадам по-настоящему: условия как на этапах ВсОШ, умный редактор, проверка на тестах и теория в одном месте.</div>' +
     '<button class="cta" data-go="' + (lastC && lastC.t ? 'resume' : 'contests') + '">' + (lastC && lastC.t ? 'Продолжить: ' + esc(lastC.c.title) : 'Выбрать контест') + '</button></div>' +
     '<div class="stats"><div class="stat"><b>' + streak() + '</b><span>дней подряд</span></div><div class="stat"><b>' + solvedCount() + '</b><span>задач решено на все тесты</span></div>' +
     '<div class="stat"><b>' + allSubs.length + '</b><span>посылок сохранено</span></div><div class="stat"><b>' + nContests + '</b><span>контестов на устройстве</span></div></div>' +
