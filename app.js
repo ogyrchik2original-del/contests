@@ -235,7 +235,7 @@ function cardHTML(x){
   }
   return '<div class="card cc"><div class="tagrow">' + (x.tags || []).map(t => '<span class="tag ' + (TAGC[t] || '') + '">' + esc(t) + '</span>').join('') + levelDots(x.level) + '</div>' +
     '<h3>' + esc(x.title) + '</h3><div class="muted" style="margin-bottom:8px">' + esc(x.desc || '') + '</div>' +
-    '<div class="muted" style="margin-bottom:8px;font-size:13px">' + x.problems + ' ' + plural(x.problems, 'задача', 'задачи', 'задач') + (x.duration ? ' · ' + (x.duration % 60 ? x.duration + ' мин' : x.duration / 60 + ' ч') : '') + '</div>' + prog +
+    '<div class="muted" style="margin-bottom:8px;font-size:13px">' + x.problems + ' ' + plural(x.problems, 'задача', 'задачи', 'задач') + (x.duration && x.section !== 'prac' ? ' · ' + (x.duration % 60 ? x.duration + ' мин' : x.duration / 60 + ' ч') : '') + '</div>' + prog +
     '<div class="row">' + (st === 'ok' || (h && x.local) ? '<button class="primary" data-open="' + esc(x.id) + '">Открыть</button>' : '') +
     (st === 'new' ? '<button class="primary" data-dl="' + esc(x.id) + '">Скачать</button>' : '') +
     (st === 'upd' ? '<button class="primary" data-dl="' + esc(x.id) + '">Обновить</button><button data-open="' + esc(x.id) + '">Открыть</button>' : '') +
@@ -247,10 +247,10 @@ function renderContest(){
   const c = contest(); if (!c) { S.cid = null; return render(); }
   if (!S.pid || !c.problems.some(p => p.id === S.pid)) S.pid = c.problems[0].id;
   shell(c.title, '<div class="cwrap"><div class="tabs" id="mt"><button data-tab="tasks">Задачи</button><button data-tab="subs">Посылки</button><button data-tab="results">Результаты</button></div><div class="cbody" id="cb"></div></div>',
-    {back:true, nonav:true, extra:'<span class="timer" id="tm"></span><button data-act="start" id="stb"></button>'});
+    {back:true, nonav:true, extra:c.section === 'prac' ? '' : '<span class="timer" id="tm"></span><button data-act="start" id="stb"></button>'});
   app.querySelectorAll('#mt button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.ct));
   app.querySelector('#mt').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { S.ct = b.dataset.tab; history.replaceState(snap(), ''); renderContest(); } };
-  app.querySelector('#stb').onclick = () => {
+  if (app.querySelector('#stb')) app.querySelector('#stb').onclick = () => {
     if (startTs(c)) { if (confirm('Сбросить таймер?')) { LS.del(ck(c,'start')); } } else LS.set(ck(c,'start'), Date.now());
     tick();
   };
@@ -263,7 +263,7 @@ function renderContest(){
     if (c.duration) { const left = c.duration * 60000 - (Date.now() - s); tm.textContent = left > 0 ? fmtDur(left) : 'время вышло'; tm.classList.toggle('over', left <= 0); }
     else tm.textContent = fmtDur(Date.now() - s);
   };
-  tick(); S.timerId = setInterval(tick, 1000);
+  if (app.querySelector('#stb')) { tick(); S.timerId = setInterval(tick, 1000); }
 }
 const codeKey = (c,pid,lang) => ck(c, 'code.' + pid + (lang === 'py' ? '.py' : ''));
 function initialCode(c,pid,lang){
