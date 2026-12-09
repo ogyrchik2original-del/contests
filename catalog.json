@@ -6,9 +6,9 @@
    "title": "Контест 1 (муницип)",
    "desc": "Пять задач в формате муниципального этапа: реализация, префиксные суммы, ДП. Самый лёгкий вариант.",
    "file": "contests/olymp-mun-1.json",
-   "version": 2,
+   "version": 3,
    "problems": 5,
-   "duration": 240,
+   "duration": 180,
    "section": "olymp",
    "tags": [
     "Муницип"
@@ -21,9 +21,9 @@
    "title": "Контест 2 (муницип)",
    "desc": "Пять задач в формате муниципального этапа: модели, словари, BFS на доске, задача о размене.",
    "file": "contests/olymp-mun-2.json",
-   "version": 2,
+   "version": 3,
    "problems": 5,
-   "duration": 240,
+   "duration": 180,
    "section": "olymp",
    "tags": [
     "Муницип"
@@ -36,9 +36,9 @@
    "title": "Контест 3 (муницип)",
    "desc": "Пять задач в формате муниципального этапа: строки, календарь, стек, СНМ, ДП на сетке с подсчётом.",
    "file": "contests/olymp-mun-3.json",
-   "version": 2,
+   "version": 3,
    "problems": 5,
-   "duration": 240,
+   "duration": 180,
    "section": "olymp",
    "tags": [
     "Муницип"
@@ -51,9 +51,9 @@
    "title": "Контест 4 (муницип)",
    "desc": "Финальный муниципальный контест: жадность, бинпоиск, кратчайшие пути со скидкой и алгоритм Манакера.",
    "file": "contests/olymp-mun-4.json",
-   "version": 2,
+   "version": 3,
    "problems": 5,
-   "duration": 240,
+   "duration": 180,
    "section": "olymp",
    "tags": [
     "Муницип"
