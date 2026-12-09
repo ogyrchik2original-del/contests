@@ -337,6 +337,60 @@ const LIB = [
         return order;
     }
 };
+`},
+{name:'SCC', desc:'компоненты сильной связности (Косарайю), вершины 1..n, сжатие графа', code:`struct SCC {
+    int n, cnt=0;
+    vvi G, Gr;
+    vi order, comp;
+    vb used;
+    SCC (int n_) {
+        n=n_;
+        G.resize(n+1);
+        Gr.resize(n+1);
+        comp.assign(n+1, -1);
+        used.assign(n+1, 0);
+    }
+    void add_edge(int u, int v) {
+        G[u].pb(v);
+        Gr[v].pb(u);
+    }
+    void dfs1(int v) {
+        used[v]=true;
+        for(int u:G[v]) {
+            if(!used[u]) {
+                dfs1(u);
+            }
+        }
+        order.pb(v);
+    }
+    void dfs2(int u, int c) {
+        comp[u]=c;
+        for(int v:Gr[u]) {
+            if(comp[v]==-1) {
+                dfs2(v, c);
+            }
+        }
+    }
+    void build() {
+        FOR(i, 1, n+1) {
+            if(!used[i]) dfs1(i);
+        }
+        for(int i=n-1; i>=0; i--) {
+            if(comp[order[i]]==-1) dfs2(order[i], cnt++);
+        }
+    }
+    vvi compression() {
+        vvi new_Graph(cnt);
+        FOR(v, 1, n+1) {
+            for(int u:G[v]) {
+                if(comp[v]!=comp[u]) {
+                    new_Graph[comp[v]].pb(comp[u]);
+                }
+            }
+        }
+        return new_Graph;
+    }
+};
 `}
 ];
 
