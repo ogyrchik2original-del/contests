@@ -197,13 +197,28 @@ async function renderContests(){
   tg.onclick = e => { const b = e.target.closest('[data-t]'); if (b) { S.ctag = b.dataset.t; renderContests(); } };
   const host = main.querySelector('#cl');
   const items = all.filter(x => !S.ctag || (x.tags || []).includes(S.ctag)).sort((a,b) => (a.num || 0) - (b.num || 0));
-  host.innerHTML = (S.csec === 'my' ? '<div class="row" style="margin-bottom:12px"><button data-imp>Загрузить файл контеста (.json)</button><input type="file" id="fi" accept=".json,application/json" style="display:none"></div>' : '') +
+  const pend = items.filter(x => { const h = x.have; return S.csec !== 'my' && (!h || (h.version || 1) < x.version); });
+  host.innerHTML = (pend.length ? '<div class="row" style="margin-bottom:12px"><button class="primary" data-dlall>⬇ Скачать все (' + pend.length + ')</button><span class="muted" id="dlst"></span></div>' : '') + (S.csec === 'my' ? '<div class="row" style="margin-bottom:12px"><button data-imp>Загрузить файл контеста (.json)</button><input type="file" id="fi" accept=".json,application/json" style="display:none"></div>' : '') +
     '<div class="cards">' + items.map(cardHTML).join('') + '</div>' +
     (items.length ? '' : '<div class="empty">' + (S.csec === 'my' ? 'Здесь появятся контесты, загруженные файлом.' : S.catalog ? 'Здесь пока пусто.' : 'Каталог недоступен. Нужен интернет при первом открытии. Скачанные контесты работают без сети.') + '</div>');
   const fi = host.querySelector('#fi');
   if (fi) fi.addEventListener('change', () => { if (fi.files[0]) importFile(fi.files[0]); fi.value = ''; });
   host.onclick = async e => {
     if (e.target.closest('[data-imp]')) { fi.click(); return; }
+    const da = e.target.closest('[data-dlall]');
+    if (da) {
+      da.disabled = true; const st = host.querySelector('#dlst'); let done = 0, fail = 0;
+      for (const x of pend) {
+        st.textContent = 'Скачиваю ' + (done + fail + 1) + ' из ' + pend.length + ': ' + x.title + '…';
+        try {
+          const pack = await fetchJSON(S.catalog.contests.find(y => y.id === x.id).file); validatePack(pack);
+          const c = S.catalog.contests.find(y => y.id === x.id);
+          Object.assign(pack, { version:c.version, section:c.section, tags:c.tags, level:c.level, num:c.num });
+          await DB.put(pack); done++;
+        } catch (err) { fail++; }
+      }
+      await loadContests(); toast(fail ? 'Скачано ' + done + ', не удалось ' + fail + '. Проверь интернет и повтори.' : 'Скачано: ' + done); renderContests(); return;
+    }
     const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]'), dl = e.target.closest('[data-dl]');
     if (o) go({cid:o.dataset.open, ct:'tasks', pid:null});
     if (d) {
