@@ -58,6 +58,7 @@ const Runner = {
     }
     if (j.timedOut) return { kind: 'TL', stdout: txt(j.stdout), stderr: txt(j.stderr), message: 'Превышено время выполнения', ms };
     const code = j.code;
+    if (/\[Truncated\]\s*$/.test(txt(j.stdout))) return { kind: 'ERR', stdout: '', stderr: '', message: 'Сервис обрезал слишком длинный вывод. Это не ошибка решения: проверь этот тест позже или другим способом.', ms };
     return { kind: code === 0 || code === undefined ? 'OK' : 'RE', stdout: txt(j.stdout), stderr: txt(j.stderr),
              message: code ? 'Код возврата ' + code : '', ms };
   },

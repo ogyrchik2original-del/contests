@@ -1,4 +1,4 @@
-const V = 'vc-v3';
+const V = 'vc-v4';
 const SHELL = ['./', './index.html', './style.css', './data.js', './highlight.js', './core.js', './runner.js', './app.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './materials/index.json', './catalog.json'];
 const FRESH = /\/(catalog\.json|materials\/|contests\/|compiler\.js)/;   // сначала сеть, при отказе кэш
