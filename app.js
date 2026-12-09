@@ -1,7 +1,7 @@
 'use strict';
 /* ================= состояние и навигация ================= */
 const app = document.getElementById('app');
-const S = { tab:'home', ctab:'my', cid:null, ct:'tasks', pid:null, sub:'stmt', mid:null, lang:'cpp',
+const S = { tab:'home', csec:'olymp', ctag:'', cid:null, ct:'tasks', pid:null, sub:'stmt', mid:null, lang:'cpp',
             contests:[], catalog:null, matIdx:null, timerId:null, editor:null, sbEditor:null, lastCheck:null };
 
 const IC = {
@@ -15,7 +15,7 @@ const IC = {
 const ico = n => '<svg viewBox="0 0 24 24">' + IC[n] + '</svg>';
 const NAV = [['home','Главная','home'],['contests','Контесты','trophy'],['materials','Теория','book'],['sandbox','Песочница','code'],['profile','Профиль','user']];
 
-function snap(){ return {tab:S.tab, ctab:S.ctab, cid:S.cid, ct:S.ct, pid:S.pid, mid:S.mid}; }
+function snap(){ return {tab:S.tab, csec:S.csec, cid:S.cid, ct:S.ct, pid:S.pid, mid:S.mid}; }
 function go(patch, replace){
   Object.assign(S, patch);
   const st = snap();
@@ -55,10 +55,18 @@ function solvedCount(){
     c.problems.forEach(p => { const x = lr[p.id]; if (x && x.verdicts.length && x.verdicts.every(v => v === 'OK') && !x.stopped) n++; }); });
   return n;
 }
+const PURGE = ['demo', 'train-1'];
 async function loadContests(){
   let list = await DB.all();
-  if (!list.some(c => c.id === 'demo') && !LS.get('vc.demoRemoved', false)) { await DB.put(DEMO); list.push(DEMO); }
-  list.sort((a,b) => (a.builtin?1:0) - (b.builtin?1:0) || String(a.title).localeCompare(String(b.title)));
+  if (!LS.get('vc.purged2', false)) {
+    for (const id of PURGE) if (list.some(c => c.id === id)) {
+      await DB.del(id);
+      ['subs','results','start','local','lang'].forEach(k => LS.del('vc.' + id + '.' + k));
+    }
+    LS.set('vc.purged2', true); list = await DB.all();
+  }
+  list = list.filter(c => !PURGE.includes(c.id));
+  list.sort((a,b) => (a.section === 'olymp' ? 0 : 1) - (b.section === 'olymp' ? 0 : 1) || (a.num || 0) - (b.num || 0) || String(a.title).localeCompare(String(b.title)));
   S.contests = list;
 }
 function validatePack(p){
@@ -165,62 +173,73 @@ function renderHome(){
 function tile(go_, ic, t, d){ return '<button class="tile" data-go="' + go_ + '"><div class="t-ico">' + ico(ic) + '</div><b>' + t + '</b><span>' + d + '</span></button>'; }
 
 /* ================= контесты: список и каталог ================= */
-function renderContests(){
-  shell('Контесты', '<div class="page"><div class="row" style="margin-bottom:14px"><div class="seg"><button data-c="my" class="' + (S.ctab==='my'?'on':'') + '">Мои</button><button data-c="cat" class="' + (S.ctab==='cat'?'on':'') + '">Каталог</button></div><span class="grow"></span><button data-imp>Загрузить файл</button><input type="file" id="fi" accept=".json,application/json" style="display:none"></div><div id="cl"></div></div>');
-  const main = app.querySelector('#main');
-  const fi = main.querySelector('#fi');
-  fi.addEventListener('change', () => { if (fi.files[0]) importFile(fi.files[0]); fi.value = ''; });
-  main.addEventListener('click', e => {
-    const c = e.target.closest('[data-c]'); if (c) { S.ctab = c.dataset.c; renderContests(); return; }
-    if (e.target.closest('[data-imp]')) fi.click();
-  });
-  if (S.ctab === 'my') renderMy(main.querySelector('#cl')); else renderCatalog(main.querySelector('#cl'));
+const SECS = [['olymp','Олимпиадные'],['prac','Практика'],['my','Мои файлы']];
+const TAGC = { 'Муницип':'t-m', 'Регион':'t-r', 'Тренировка':'t-p' };
+function entries(){
+  const have = id => S.contests.find(c => c.id === id);
+  const list = [];
+  const seen = new Set();
+  if (S.catalog && S.catalog.contests) S.catalog.contests.forEach(x => { seen.add(x.id); list.push({ ...x, have:have(x.id) }); });
+  S.contests.forEach(c => { if (!seen.has(c.id)) list.push({ id:c.id, title:c.title, desc:c.desc, section:c.section || 'my', tags:c.tags || [], level:c.level || 0, num:c.num || 0, problems:c.problems.length, duration:c.duration, version:c.version || 1, have:c, local:!!S.catalog && !S.catalog.contests.some(x => x.id === c.id) }); });
+  return list;
 }
-function renderMy(host){
-  host.innerHTML = '<div class="cards">' + S.contests.map(c => {
-    const sc = subs(c).length, r = results(c), lr = localRes(c);
-    const max = c.problems.reduce((a,p) => a + (+p.points || 0), 0);
-    const got = r ? Object.values(r.results).reduce((a,x) => a + (+x.score || 0), 0) : null;
-    const ok = c.problems.filter(p => lr[p.id] && lr[p.id].verdicts.length && lr[p.id].verdicts.every(v => v === 'OK') && !lr[p.id].stopped).length;
-    return '<div class="card"><h3>' + esc(c.title) + '</h3><div class="muted" style="margin-bottom:8px">' + (c.desc ? esc(c.desc) + '<br>' : '') + 'Задач: ' + c.problems.length + (c.duration ? ' · ' + c.duration + ' мин' : '') + (max ? ' · максимум ' + max : '') + '</div>' +
-      '<div class="progress"><i style="width:' + Math.round(100 * ok / c.problems.length) + '%"></i></div><div class="muted" style="margin-bottom:10px">решено локально: ' + ok + '/' + c.problems.length + ' · посылок: ' + sc + (got !== null ? ' · итог ' + got + '/' + max : '') + '</div>' +
-      '<div class="row"><button class="primary" data-open="' + esc(c.id) + '">Открыть</button><button class="danger" data-del="' + esc(c.id) + '">Удалить</button></div></div>';
-  }).join('') + '</div>' + (S.contests.length ? '' : '<div class="empty">Контестов нет. Загляни во вкладку «Каталог».</div>');
+function levelDots(n){ n = n || 0; return n ? '<span class="lvl" title="Сложность">' + '●'.repeat(n) + '<i>' + '●'.repeat(5 - n) + '</i></span>' : ''; }
+async function renderContests(){
+  shell('Контесты', '<div class="page"><div class="row" style="margin-bottom:12px"><div class="seg" id="sg">' + SECS.map(x => '<button data-c="' + x[0] + '" class="' + (S.csec === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div></div><div id="tg"></div><div id="cl"><div class="empty">Загружаю…</div></div></div>');
+  const main = app.querySelector('#main');
+  main.onclick = e => { const c = e.target.closest('[data-c]'); if (c) { S.csec = c.dataset.c; S.ctag = ''; renderContests(); } };
+  if (!S.catalog) await loadCatalog();
+  if (S.tab !== 'contests' || S.cid) return;
+  const all = entries().filter(x => S.csec === 'my' ? (x.local || x.section === 'my') : x.section === S.csec && !x.local);
+  const tags = [...new Set(all.flatMap(x => x.tags || []))];
+  const tg = main.querySelector('#tg');
+  tg.innerHTML = tags.length > 1 ? '<div class="chips"><button data-t="" class="' + (!S.ctag ? 'on' : '') + '">Все</button>' + tags.map(t => '<button data-t="' + esc(t) + '" class="' + (S.ctag === t ? 'on' : '') + '">' + esc(t) + '</button>').join('') + '</div>' : '';
+  tg.onclick = e => { const b = e.target.closest('[data-t]'); if (b) { S.ctag = b.dataset.t; renderContests(); } };
+  const host = main.querySelector('#cl');
+  const items = all.filter(x => !S.ctag || (x.tags || []).includes(S.ctag)).sort((a,b) => (a.num || 0) - (b.num || 0));
+  host.innerHTML = (S.csec === 'my' ? '<div class="row" style="margin-bottom:12px"><button data-imp>Загрузить файл контеста (.json)</button><input type="file" id="fi" accept=".json,application/json" style="display:none"></div>' : '') +
+    '<div class="cards">' + items.map(cardHTML).join('') + '</div>' +
+    (items.length ? '' : '<div class="empty">' + (S.csec === 'my' ? 'Здесь появятся контесты, загруженные файлом.' : S.catalog ? 'Здесь пока пусто.' : 'Каталог недоступен. Нужен интернет при первом открытии. Скачанные контесты работают без сети.') + '</div>');
+  const fi = host.querySelector('#fi');
+  if (fi) fi.addEventListener('change', () => { if (fi.files[0]) importFile(fi.files[0]); fi.value = ''; });
   host.onclick = async e => {
-    const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
+    if (e.target.closest('[data-imp]')) { fi.click(); return; }
+    const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]'), dl = e.target.closest('[data-dl]');
     if (o) go({cid:o.dataset.open, ct:'tasks', pid:null});
     if (d) {
       const c = S.contests.find(x => x.id === d.dataset.del);
-      if (!confirm('Удалить «' + c.title + '» вместе с посылками?')) return;
-      await DB.del(c.id); if (c.id === 'demo') LS.set('vc.demoRemoved', true);
-      ['subs','results','start','local'].forEach(k => LS.del(ck(c,k)));
+      if (!confirm('Удалить «' + c.title + '» с этого устройства вместе с посылками?')) return;
+      await DB.del(c.id); ['subs','results','start','local'].forEach(k => LS.del(ck(c,k)));
       await loadContests(); renderContests();
+    }
+    if (dl) {
+      const x = S.catalog.contests.find(y => y.id === dl.dataset.dl);
+      dl.disabled = true; dl.textContent = 'Скачиваю…';
+      try {
+        const pack = await fetchJSON(x.file); validatePack(pack);
+        Object.assign(pack, { version:x.version, section:x.section, tags:x.tags, level:x.level, num:x.num });
+        await DB.put(pack); await loadContests(); toast('Готово: ' + x.title); renderContests();
+      } catch (err) { toast('Не удалось скачать: ' + err.message); dl.disabled = false; dl.textContent = 'Скачать'; }
     }
   };
 }
-async function renderCatalog(host){
-  host.innerHTML = '<div class="empty">Загружаю каталог…</div>';
-  await loadCatalog();
-  if (!S.catalog) { host.innerHTML = '<div class="empty">Каталог недоступен. Нужен интернет при первом открытии. Скачанные контесты работают без сети.</div>'; return; }
-  const have = id => S.contests.find(c => c.id === id);
-  host.innerHTML = '<div class="cards">' + S.catalog.contests.map(x => {
-    const h = have(x.id), ver = h ? (h.version || 1) : 0, st = !h ? 'new' : ver < x.version ? 'upd' : 'ok';
-    return '<div class="card"><h3>' + esc(x.title) + '</h3><div class="muted" style="margin-bottom:8px">' + esc(x.desc || '') + '</div><div>' + (x.tags || []).map(t => '<span class="badge">' + esc(t) + '</span>').join('') + '</div>' +
-      '<div class="muted" style="margin:6px 0 10px">Задач: ' + x.problems + (x.duration ? ' · ' + x.duration + ' мин' : '') + '</div><div class="row">' +
-      (st === 'ok' ? '<span class="badge ok">Скачано</span><button data-open="' + esc(x.id) + '">Открыть</button>' : '<button class="primary" data-dl="' + esc(x.id) + '">' + (st === 'upd' ? 'Обновить' : 'Скачать') + '</button>') + '</div></div>';
-  }).join('') + '</div>' + (S.catalog.contests.length ? '' : '<div class="empty">Пока пусто.</div>') +
-    '<p class="muted" style="font-size:13px;margin-top:14px">Новые контесты появляются здесь сами, когда я их добавляю. Скачай один раз, и он останется на устройстве.</p>';
-  host.onclick = async e => {
-    const o = e.target.closest('[data-open]'), d = e.target.closest('[data-dl]');
-    if (o) { go({cid:o.dataset.open, ct:'tasks', pid:null}); return; }
-    if (!d) return;
-    const x = S.catalog.contests.find(y => y.id === d.dataset.dl);
-    d.disabled = true; d.textContent = 'Скачиваю…';
-    try {
-      const pack = await fetchJSON(x.file); validatePack(pack); pack.version = x.version;
-      await DB.put(pack); await loadContests(); toast('Готово: ' + x.title); renderCatalog(host);
-    } catch (err) { toast('Не удалось скачать: ' + err.message); d.disabled = false; d.textContent = 'Скачать'; }
-  };
+function cardHTML(x){
+  const h = x.have, ver = h ? (h.version || 1) : 0, st = !h ? 'new' : ver < x.version ? 'upd' : 'ok';
+  let prog = '';
+  if (h) {
+    const lr = localRes(h), maxS = h.problems.reduce((a,p) => a + (+p.points || 0), 0);
+    const got = h.problems.reduce((a,p) => a + (lr[p.id] ? (lr[p.id].score != null ? lr[p.id].score : (lr[p.id].verdicts.length && lr[p.id].verdicts.every(v => v === 'OK') && !lr[p.id].stopped ? (+p.points || 0) : 0)) : 0), 0);
+    const ok = h.problems.filter(p => lr[p.id] && lr[p.id].verdicts.length && lr[p.id].verdicts.every(v => v === 'OK') && !lr[p.id].stopped).length;
+    const r = results(h), off = r ? Object.values(r.results).reduce((a,y) => a + (+y.score || 0), 0) : null;
+    prog = '<div class="progress"><i style="width:' + Math.round(100 * ok / h.problems.length) + '%"></i></div><div class="muted" style="margin-bottom:10px">решено полностью: ' + ok + '/' + h.problems.length + (maxS ? ' · баллы: ' + got + '/' + maxS : '') + ' · посылок: ' + subs(h).length + (off !== null ? ' · итог ' + off : '') + '</div>';
+  }
+  return '<div class="card cc"><div class="tagrow">' + (x.tags || []).map(t => '<span class="tag ' + (TAGC[t] || '') + '">' + esc(t) + '</span>').join('') + levelDots(x.level) + '</div>' +
+    '<h3>' + esc(x.title) + '</h3><div class="muted" style="margin-bottom:8px">' + esc(x.desc || '') + '</div>' +
+    '<div class="muted" style="margin-bottom:8px;font-size:13px">' + x.problems + ' ' + plural(x.problems, 'задача', 'задачи', 'задач') + (x.duration ? ' · ' + (x.duration % 60 ? x.duration + ' мин' : x.duration / 60 + ' ч') : '') + '</div>' + prog +
+    '<div class="row">' + (st === 'ok' || (h && x.local) ? '<button class="primary" data-open="' + esc(x.id) + '">Открыть</button>' : '') +
+    (st === 'new' ? '<button class="primary" data-dl="' + esc(x.id) + '">Скачать</button>' : '') +
+    (st === 'upd' ? '<button class="primary" data-dl="' + esc(x.id) + '">Обновить</button><button data-open="' + esc(x.id) + '">Открыть</button>' : '') +
+    (h ? '<button class="danger ghost" data-del="' + esc(x.id) + '" title="Удалить с устройства">Удалить</button>' : '') + '</div></div>';
 }
 
 /* ================= контест ================= */
@@ -304,6 +323,12 @@ async function runSamples(c, p, lang){
   }
   showRun(html || 'Нет примеров.');
 }
+function scoreOf(p, verdicts){
+  if (!p.groups || !p.groups.length) return null;
+  const tests = p.tests || [];
+  const gs = p.groups.map((g, gi) => ({ pts:g.pts, desc:g.desc, ok:tests.every((t, i) => (t.g != null ? t.g : p.groups.length - 1) !== gi || verdicts[i] === 'OK') }));
+  return { score:gs.reduce((a,g) => a + (g.ok ? g.pts : 0), 0), max:gs.reduce((a,g) => a + g.pts, 0), groups:gs };
+}
 async function runCheck(c, p, lang){
   const tests = (p.tests && p.tests.length) ? p.tests : (p.samples || []);
   if (!tests.length) { showRun('В этой задаче нет тестов для проверки.'); return; }
@@ -316,12 +341,15 @@ async function runCheck(c, p, lang){
     const okN = res.verdicts.filter(v => v === 'OK').length;
     html = '<div><b>' + (okN === res.verdicts.length ? '<span class="v-ok">Все тесты пройдены</span>' : '<span class="v-bad">Пройдено ' + okN + ' из ' + res.verdicts.length + '</span>') + '</b></div><div>' +
       res.verdicts.map((v,i) => '<span class="chip ' + v + '" title="тест ' + (i+1) + '">' + v + '</span>').join('') + '</div>';
+    const sc = scoreOf(p, res.verdicts);
+    if (sc) html += '<div style="margin:6px 0"><b>Баллы: ' + sc.score + ' из ' + sc.max + '</b> ' + sc.groups.map(g => '<span class="badge' + (g.ok ? ' ok' : '') + '" title="' + esc(g.desc) + '">' + (g.ok ? '✓ ' : '✗ ') + g.pts + '</span>').join('') + '</div>';
     const bad = res.details.find((d,i) => res.verdicts[i] !== 'OK');
     if (bad) html += '<div style="margin-top:6px">Первый провал: тест ' + (bad.i+1) + (bad.input.length < 300 ? '<pre>вход:\n' + esc(bad.input) + '</pre>' : '') +
       '<pre>ожидалось:\n' + esc(bad.expected) + '\nполучено:\n' + esc(bad.got) + (bad.stderr ? '\n' + esc(bad.stderr) : '') + '</pre></div>';
   }
   showRun(html);
-  const lr = localRes(c); lr[p.id] = { verdicts:res.verdicts, stopped:res.stopped, t:Date.now(), lang }; LS.set(ck(c,'local'), lr);
+  const lr = localRes(c); const scr = res.stopped ? null : scoreOf(p, res.verdicts);
+  lr[p.id] = { verdicts:res.verdicts, stopped:res.stopped, t:Date.now(), lang, score:scr ? scr.score : null, max:scr ? scr.max : null }; LS.set(ck(c,'local'), lr);
   S.lastCheck = { cid:c.id, pid:p.id, code, verdicts:res.verdicts, stopped:res.stopped };
   const mk = app.querySelector('#pt button.on .mk');
   if (mk && !res.stopped && res.verdicts.length && res.verdicts.every(v => v === 'OK')) mk.textContent = '✓';
@@ -348,7 +376,7 @@ function renderSubs(c){
   const fr = cb.querySelector('#fr'); fr.addEventListener('change', () => { if (fr.files[0]) importFile(fr.files[0]); fr.value = ''; });
   cb.onclick = e => {
     const v = e.target.closest('[data-view]'), cp = e.target.closest('[data-cp]'), a = e.target.closest('[data-s]'), all = subs(c);
-    if (v) { const s = all.find(x => x.n === +v.dataset.view); cb.querySelector('#cv').innerHTML = '<h3>Посылка №' + s.n + ' · задача ' + esc(s.pid) + '</h3><pre class="codeview">' + esc(s.code) + '</pre>'; }
+    if (v) { const s = all.find(x => x.n === +v.dataset.view); cb.querySelector('#cv').innerHTML = '<h3>Посылка №' + s.n + ' · задача ' + esc(s.pid) + '</h3><pre class="codeview">' + highlight(s.code, s.lang === 'py' ? 'py' : 'cpp') + '</pre>'; }
     if (cp) copyText(all.find(x => x.n === +cp.dataset.cp).code);
     if (a) {
       if (a.dataset.s === 'forcheck') copyText(forCheckText(c));
@@ -368,9 +396,9 @@ function forCheckText(c){
 function renderResults(c){
   const cb = app.querySelector('#cb'), r = results(c), lr = localRes(c);
   const max = c.problems.reduce((a,p) => a + (+p.points || 0), 0);
-  let html = '<div class="page"><div class="sec" style="margin-top:4px">Проверка в приложении</div><table class="tb"><tr><th>Задача</th><th>Название</th><th>Тесты</th></tr>' +
+  let html = '<div class="page"><div class="sec" style="margin-top:4px">Проверка в приложении</div><table class="tb"><tr><th>Задача</th><th>Название</th><th>Баллы</th><th>Тесты</th></tr>' +
     c.problems.map(p => { const x = lr[p.id];
-      return '<tr><td>' + esc(p.id) + '</td><td>' + esc(p.title) + '</td><td>' + (x ? (x.stopped ? '<span class="chip CE">' + esc(x.stopped) + '</span>' : x.verdicts.map((v,i) => '<span class="chip ' + v + '" title="тест ' + (i+1) + '">' + v + '</span>').join('')) : '<span class="muted">не проверялась</span>') + '</td></tr>'; }).join('') + '</table>';
+      return '<tr><td>' + esc(p.id) + '</td><td>' + esc(p.title) + '</td><td>' + (x && x.score != null ? '<b>' + x.score + '</b> / ' + x.max : '') + '</td><td>' + (x ? (x.stopped ? '<span class="chip CE">' + esc(x.stopped) + '</span>' : x.verdicts.map((v,i) => '<span class="chip ' + v + '" title="тест ' + (i+1) + '">' + v + '</span>').join('')) : '<span class="muted">не проверялась</span>') + '</td></tr>'; }).join('') + '</table>';
   if (r) {
     let total = 0;
     html += '<div class="sec">Официальная проверка (из файла)</div><table class="tb"><tr><th>Задача</th><th>Название</th><th>Баллы</th><th>Тесты</th></tr>' + c.problems.map(p => {
@@ -438,6 +466,7 @@ async function renderReader(){
   try {
     const r = await fetch(it.file); if (!r.ok) throw new Error(r.status);
     rd.innerHTML = await r.text() + '<div class="row" style="margin-top:20px"><button class="primary" data-done>Отметить как прочитанное</button></div>';
+    rd.querySelectorAll('.mbox.code pre').forEach(p => { p.innerHTML = highlight(p.textContent, 'cpp'); });
     rd.onclick = e => { if (e.target.closest('[data-done]')) { const x = LS.get('vc.read', {}); x[it.id] = 1; LS.set('vc.read', x); mark(); toast('Отмечено'); history.back(); } };
   } catch (e) { rd.innerHTML = '<div class="empty">Не удалось открыть. Нужен интернет при первом открытии.</div>'; }
 }

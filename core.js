@@ -66,33 +66,6 @@ const DB = {
   }
 };
 
-/* ================= демо-контест ================= */
-const DEMO = {
-  format:'vsosh-contest-v1', id:'demo', title:'Демо-контест (формат муниципального этапа)', duration:60, builtin:true,
-  problems:[
-   {id:'A', title:'Размах', timeLimit:'1 секунда', memoryLimit:'256 мегабайт', input:'стандартный ввод', output:'стандартный вывод', points:100,
-    legend:'Задан массив из $n$ целых чисел. Найдите разность между наибольшим и наименьшим элементами массива.',
-    inputSpec:'В первой строке записано целое число $n$ ($1 \\le n \\le 10^5$). Во второй строке записаны $n$ целых чисел $a_i$ ($|a_i| \\le 10^9$).',
-    outputSpec:'Выведите одно число: разность наибольшего и наименьшего элементов.',
-    samples:[{in:'5\n3 9 -2 7 4\n', out:'11\n'},{in:'1\n42\n', out:'0\n'}],
-    note:'В первом примере наибольший элемент равен 9, наименьший равен -2, и $9-(-2)=11$.',
-    tests:[{in:'5\n3 9 -2 7 4\n',out:'11\n'},{in:'1\n42\n',out:'0\n'},{in:'3\n-5 -5 -5\n',out:'0\n'},{in:'2\n1000000000 -1000000000\n',out:'2000000000\n'}]},
-   {id:'B', title:'Правильные скобки', timeLimit:'1 секунда', memoryLimit:'256 мегабайт', input:'стандартный ввод', output:'стандартный вывод', points:100,
-    legend:'Правильные скобочные последовательности определяются так: пустая строка правильная; если строки $A$ и $B$ правильные, то строки <code>(</code>$A$<code>)</code> и $AB$ тоже правильные; других правильных строк нет.\n\nПроверьте, является ли заданная строка правильной скобочной последовательностью.',
-    inputSpec:'В единственной строке записана непустая строка $s$ из символов <code>(</code> и <code>)</code>, $|s| \\le 10^6$.',
-    outputSpec:'Выведите <code>YES</code>, если строка является правильной скобочной последовательностью, и <code>NO</code> иначе.',
-    samples:[{in:'(()())\n', out:'YES\n'},{in:'())(\n', out:'NO\n'}],
-    tests:[{in:'(()())\n',out:'YES\n'},{in:'())(\n',out:'NO\n'},{in:'(\n',out:'NO\n'},{in:'()()()\n',out:'YES\n'}]},
-   {id:'C', title:'Суммы на отрезках', timeLimit:'2 секунды', memoryLimit:'256 мегабайт', input:'стандартный ввод', output:'стандартный вывод', points:100,
-    legend:'Задан массив из $n$ целых чисел и $q$ запросов. В каждом запросе даны числа $l$ и $r$, нужно вывести сумму элементов массива на отрезке с $l$-го по $r$-й включительно.',
-    inputSpec:'В первой строке записаны числа $n$ и $q$ ($1 \\le n, q \\le 2 \\cdot 10^5$). Во второй строке записаны $n$ целых чисел $a_i$ ($|a_i| \\le 10^9$). В следующих $q$ строках записаны запросы $l$ и $r$ ($1 \\le l \\le r \\le n$).',
-    outputSpec:'Для каждого запроса выведите сумму в отдельной строке.',
-    samples:[{in:'5 3\n1 2 3 4 5\n1 5\n2 3\n4 4\n', out:'15\n5\n4\n'}],
-    note:'Суммы могут не помещаться в 32-битное число. Используйте <code>long long</code>.',
-    tests:[{in:'5 3\n1 2 3 4 5\n1 5\n2 3\n4 4\n',out:'15\n5\n4\n'},{in:'1 1\n-7\n1 1\n',out:'-7\n'}]}
-  ]
-};
-
 /* ================= разметка условия ================= */
 function mathFmt(s){
   s=s.replace(/\\leq?\b/g,'≤').replace(/\\geq?\b/g,'≥').replace(/\\ne\b/g,'≠').replace(/\\cdot/g,'·').replace(/\\times/g,'×')
@@ -112,6 +85,7 @@ function rich(t){
   t=t.replace(/\u0002(\d+)\u0002/g,(m,i)=>'<code>'+esc(codes[+i])+'</code>');
   return t.split(/\n\s*\n/).map(p=>'<p>'+p.trim().replace(/\n/g,'<br>')+'</p>').join('');
 }
+function plural(n,a,b,c){n=Math.abs(n)%100;const k=n%10;return n>10&&n<20?c:k===1?a:k>=2&&k<=4?b:c;}
 function statementHTML(p){
   let h='<div class="ptitle">'+esc(p.id)+'. '+esc(p.title)+'</div>';
   h+='<div class="plimits">ограничение по времени на тест: <b>'+esc(p.timeLimit||'1 секунда')+'</b> · ограничение по памяти на тест: <b>'+esc(p.memoryLimit||'256 мегабайт')+'</b><br>ввод: <b>'+esc(p.input||'стандартный ввод')+'</b> · вывод: <b>'+esc(p.output||'стандартный вывод')+'</b>'+(p.points?' · баллы: <b>'+esc(p.points)+'</b>':'')+'</div>';
@@ -119,6 +93,7 @@ function statementHTML(p){
   if(p.inputSpec) h+='<div class="sect">Входные данные</div>'+rich(p.inputSpec);
   if(p.outputSpec) h+='<div class="sect">Выходные данные</div>'+rich(p.outputSpec);
   if(p.scoring) h+='<div class="sect">Система оценивания</div>'+rich(p.scoring);
+  else if(p.groups&&p.groups.length) h+='<div class="sect">Система оценки</div>'+rich(p.groups.map(g=>'Решения, правильно работающие '+g.desc+', будут оцениваться в '+g.pts+' '+plural(g.pts,'балл','балла','баллов')+'.').join('\n\n'));
   if(p.samples&&p.samples.length){
     h+='<div class="sect">'+(p.samples.length>1?'Примеры':'Пример')+'</div>';
     p.samples.forEach((s,i)=>{
@@ -161,10 +136,10 @@ function lintCode(code){
 
 /* ================= редактор ================= */
 function createEditor(host, opts){
-  host.innerHTML='<div class="ed"><pre class="gut">1</pre><textarea class="ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div>'+
+  host.innerHTML='<div class="ed"><pre class="gut">1</pre><div class="cw"><pre class="hl" aria-hidden="true"><code></code></pre><textarea class="ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div>'+
     '<div class="sugbar"></div><div class="qkeys"></div>'+
     '<details class="lint"><summary>Стиль: <b>0</b> замечаний</summary><div class="lintlist"></div></details>';
-  const ta=host.querySelector('.ta'), gut=host.querySelector('.gut'), sug=host.querySelector('.sugbar'),
+  const ta=host.querySelector('.ta'), hlc=host.querySelector('.hl code'), gut=host.querySelector('.gut'), sug=host.querySelector('.sugbar'),
         qk=host.querySelector('.qkeys'), lint=host.querySelector('.lint'), lintlist=host.querySelector('.lintlist');
   ta.value=opts.value||'';
   const lang=opts.lang||'cpp';
@@ -224,8 +199,10 @@ function createEditor(host, opts){
     if(caretOff>=0){const p=cw.start+caretOff;ta.setSelectionRange(p,p);}
     renderSug();
   }
+  function paint(){ hlc.innerHTML=highlight(ta.value,lang)+'\n'; }
+  function sync(){ hlc.style.transform='translate('+(-ta.scrollLeft)+'px,'+(-ta.scrollTop)+'px)'; gut.scrollTop=ta.scrollTop; }
   function changed(){
-    lineNums(); renderSug();
+    lineNums(); paint(); sync(); renderSug();
     clearTimeout(changed._t);
     changed._t=setTimeout(()=>{
       const L=lang==='py'?[]:lintCode(ta.value);
@@ -238,7 +215,7 @@ function createEditor(host, opts){
   ta.addEventListener('input',changed);
   ta.addEventListener('click',renderSug);
   ta.addEventListener('keyup',e=>{if(e.key.startsWith('Arrow'))renderSug();});
-  ta.addEventListener('scroll',()=>{gut.scrollTop=ta.scrollTop;});
+  ta.addEventListener('scroll',sync);
   ta.addEventListener('keydown',e=>{
     if(e.key==='Tab'&&!e.shiftKey){
       e.preventDefault();

@@ -2,18 +2,220 @@
  "updated": "2026-12-09",
  "contests": [
   {
-   "id": "train-1",
-   "title": "Тренировка 1: DSU, пути, Фенвик",
-   "desc": "Три задачи на структуры, которые ты уже писал: СНМ, Дейкстра, дерево Фенвика.",
-   "file": "contests/train-1.json",
+   "id": "olymp-mun-1",
+   "title": "Контест 1 (муницип)",
+   "desc": "Пять задач в формате муниципального этапа: реализация, префиксные суммы, ДП. Самый лёгкий вариант.",
+   "file": "contests/olymp-mun-1.json",
    "version": 1,
-   "problems": 3,
-   "duration": 120,
+   "problems": 5,
+   "duration": 240,
+   "section": "olymp",
    "tags": [
-    "СНМ",
-    "Дейкстра",
-    "Фенвик"
-   ]
+    "Муницип"
+   ],
+   "level": 1,
+   "num": 1
+  },
+  {
+   "id": "olymp-mun-2",
+   "title": "Контест 2 (муницип)",
+   "desc": "Пять задач в формате муниципального этапа: модели, словари, BFS на доске, задача о размене.",
+   "file": "contests/olymp-mun-2.json",
+   "version": 1,
+   "problems": 5,
+   "duration": 240,
+   "section": "olymp",
+   "tags": [
+    "Муницип"
+   ],
+   "level": 2,
+   "num": 2
+  },
+  {
+   "id": "olymp-mun-3",
+   "title": "Контест 3 (муницип)",
+   "desc": "Пять задач в формате муниципального этапа: строки, календарь, стек, СНМ, ДП на сетке с подсчётом.",
+   "file": "contests/olymp-mun-3.json",
+   "version": 1,
+   "problems": 5,
+   "duration": 240,
+   "section": "olymp",
+   "tags": [
+    "Муницип"
+   ],
+   "level": 3,
+   "num": 3
+  },
+  {
+   "id": "olymp-mun-4",
+   "title": "Контест 4 (муницип)",
+   "desc": "Финальный муниципальный контест: жадность, бинпоиск, кратчайшие пути со скидкой и алгоритм Манакера.",
+   "file": "contests/olymp-mun-4.json",
+   "version": 1,
+   "problems": 5,
+   "duration": 240,
+   "section": "olymp",
+   "tags": [
+    "Муницип"
+   ],
+   "level": 4,
+   "num": 4
+  },
+  {
+   "id": "olymp-reg-1",
+   "title": "Контест 1 (регион)",
+   "desc": "Первый региональный контест: разностный массив, бинарный поиск, обход дерева, остовное дерево с готовыми рёбрами.",
+   "file": "contests/olymp-reg-1.json",
+   "version": 1,
+   "problems": 4,
+   "duration": 300,
+   "section": "olymp",
+   "tags": [
+    "Регион"
+   ],
+   "level": 3,
+   "num": 5
+  },
+  {
+   "id": "olymp-reg-2",
+   "title": "Контест 2 (регион)",
+   "desc": "Второй региональный контест: префиксные суммы, два указателя, подсчёт кратчайших путей, бинарный поиск по ответу.",
+   "file": "contests/olymp-reg-2.json",
+   "version": 1,
+   "problems": 4,
+   "duration": 300,
+   "section": "olymp",
+   "tags": [
+    "Регион"
+   ],
+   "level": 3,
+   "num": 6
+  },
+  {
+   "id": "olymp-reg-3",
+   "title": "Контест 3 (регион)",
+   "desc": "Третий региональный контест: решето, префикс-функция, дерево отрезков, ДП по подмножествам.",
+   "file": "contests/olymp-reg-3.json",
+   "version": 1,
+   "problems": 4,
+   "duration": 300,
+   "section": "olymp",
+   "tags": [
+    "Регион"
+   ],
+   "level": 4,
+   "num": 7
+  },
+  {
+   "id": "olymp-reg-4",
+   "title": "Контест 4 (регион)",
+   "desc": "Четвёртый региональный контест: остатки префиксных сумм, рюкзак на битсетах, LCA, цифровое ДП.",
+   "file": "contests/olymp-reg-4.json",
+   "version": 1,
+   "problems": 4,
+   "duration": 300,
+   "section": "olymp",
+   "tags": [
+    "Регион"
+   ],
+   "level": 4,
+   "num": 8
+  },
+  {
+   "id": "olymp-reg-5",
+   "title": "Контест 5 (регион)",
+   "desc": "Пятый региональный контест: жадность, инверсии, минимаксный путь по остову, ДП по дереву.",
+   "file": "contests/olymp-reg-5.json",
+   "version": 1,
+   "problems": 4,
+   "duration": 300,
+   "section": "olymp",
+   "tags": [
+    "Регион"
+   ],
+   "level": 5,
+   "num": 9
+  },
+  {
+   "id": "olymp-reg-6",
+   "title": "Контест 6 (регион)",
+   "desc": "Шестой региональный контест: перестановка корня, покрытие со стоимостью, слоистый Дейкстра, ленивое дерево отрезков.",
+   "file": "contests/olymp-reg-6.json",
+   "version": 1,
+   "problems": 4,
+   "duration": 300,
+   "section": "olymp",
+   "tags": [
+    "Регион"
+   ],
+   "level": 5,
+   "num": 10
+  },
+  {
+   "id": "train-graph-1",
+   "title": "Тренировка: хранение графов, DFS и BFS",
+   "desc": "Билет 1. Списки смежности, компоненты, расстояния, лабиринты, двудольность, кратчайшие пути.",
+   "file": "contests/train-graph-1.json",
+   "version": 1,
+   "problems": 10,
+   "duration": 150,
+   "section": "prac",
+   "tags": [
+    "Тренировка",
+    "BFS",
+    "DFS"
+   ],
+   "level": 2,
+   "num": 1
+  },
+  {
+   "id": "train-graph-2",
+   "title": "Тренировка: мосты и рёберная двусвязность",
+   "desc": "Билет 2. tin/low, поиск мостов, кратные рёбра, компоненты двусвязности, дерево мостов.",
+   "file": "contests/train-graph-2.json",
+   "version": 1,
+   "problems": 10,
+   "duration": 150,
+   "section": "prac",
+   "tags": [
+    "Тренировка",
+    "Мосты"
+   ],
+   "level": 3,
+   "num": 2
+  },
+  {
+   "id": "train-graph-3",
+   "title": "Тренировка: точки сочленения и блоки",
+   "desc": "Билет 3. Удаление вершины, точки сочленения, двусвязность, блоки, разделяющие вершины.",
+   "file": "contests/train-graph-3.json",
+   "version": 1,
+   "problems": 10,
+   "duration": 150,
+   "section": "prac",
+   "tags": [
+    "Тренировка",
+    "Точки сочленения"
+   ],
+   "level": 3,
+   "num": 3
+  },
+  {
+   "id": "train-graph-4",
+   "title": "Тренировка: топологическая сортировка и ДП на графах",
+   "desc": "Билет 4. Циклы, порядок выполнения, самый длинный путь, подсчёт путей, критический путь, ДП по подмножествам.",
+   "file": "contests/train-graph-4.json",
+   "version": 1,
+   "problems": 10,
+   "duration": 150,
+   "section": "prac",
+   "tags": [
+    "Тренировка",
+    "Топсорт",
+    "ДП"
+   ],
+   "level": 3,
+   "num": 4
   }
  ]
 }
