@@ -1,5 +1,5 @@
-const V = 'vc-v10';
-const SHELL = ['./', './index.html', './style.css', './data.js', './highlight.js', './core.js', './sync.js', './runner.js', './app.js',
+const V = 'vc-v11';
+const SHELL = ['./', './index.html', './style.css', './data.js', './highlight.js', './core.js', './sync.js', './runner.js', './app.js', './compiler.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './materials/index.json', './catalog.json'];
 const FRESH = /\/(catalog\.json|materials\/|contests\/|compiler\.js)/;   // сначала сеть, при отказе кэш
 
@@ -33,6 +33,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== location.origin) return;
+  if (/\/wasmcc\//.test(url.pathname)) return;      // тяжёлый офлайн-компилятор живёт в своём кэше
   // оболочка: из кэша, но обновляем в фоне, чтобы правки доезжали со второго открытия
   e.respondWith(caches.match(req, {ignoreSearch: true}).then(hit => {
     const net = fetch(req).then(res => { if (res && res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); } return res; }).catch(() => null);

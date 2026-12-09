@@ -26,7 +26,7 @@ json.dumps({'out': _out.getvalue(), 'err': _err.getvalue(), 'ok': _ok})
 const Runner = {
   _py: null, _pyLoading: null,
   mode(){ return LS.get('vc.runner', 'auto'); },           // auto | online | offline
-  hasCppOffline(){ return !!(window.VC_COMPILER && window.VC_COMPILER.run); },
+  hasCppOffline(){ return !!(window.VC_COMPILER && window.VC_COMPILER.installed()); },
 
   /* ---------- C++ через Compiler Explorer ---------- */
   async ceCompilerId(){
@@ -95,6 +95,7 @@ const Runner = {
       const t0 = Date.now();
       try {
         const r = await window.VC_COMPILER.run(code, stdin);
+        if (!r.compileError && r.ok === false && /Превышено время/.test(r.stderr || '')) return { kind: 'TL', stdout: '', stderr: '', message: r.stderr, ms: Date.now() - t0 };
         if (r.compileError) return { kind: 'CE', message: r.compileError, ms: Date.now() - t0 };
         return { kind: r.ok === false ? 'RE' : 'OK', stdout: r.stdout || '', stderr: r.stderr || '', message: '', ms: Date.now() - t0 };
       } catch (e) {
