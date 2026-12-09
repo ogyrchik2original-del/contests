@@ -509,10 +509,17 @@ function renderProfile(){
     '<div class="row" style="margin-top:10px"><button data-p="py">⬇ Скачать Python для офлайна</button><span class="muted" id="pys">' + (Runner._py ? 'готов' : '') + '</span></div>' +
     '<div class="muted" style="margin-top:8px">Офлайн-компилятор C++: ' + (Runner.hasCppOffline() ? '<b style="color:var(--ok)">подключён</b>' : 'не подключён') + '</div></div>' +
     '<div class="sec">Префикс кода</div><div class="card"><div class="muted">Вставляется в начало нового решения на C++.</div><textarea id="px" class="stdin" style="width:100%;min-height:200px;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface);font:12px/1.4 Consolas,Menlo,monospace"></textarea><div class="row" style="margin-top:8px"><button class="primary" data-p="sv">Сохранить</button><button data-p="rs">Стандартный</button></div></div>' +
+    '<div class="sec">Синхронизация между устройствами</div><div class="card" id="syncc"></div>' +
     '<div class="sec">Резервная копия</div><div class="card"><div class="muted" style="margin-bottom:8px">Все данные лежат в этом браузере. Сохрани копию, если меняешь телефон или чистишь браузер.</div><div class="row"><button data-p="exp">Скачать копию</button><button data-p="imp">Загрузить копию</button><input type="file" id="bf" accept=".json" style="display:none"></div></div>' +
     '<p class="muted" style="margin-top:18px;font-size:13px">Офлайн-контесты · версия 2</p></div>');
   const main = app.querySelector('#main'); main.querySelector('#px').value = st.prefix;
   const bf = main.querySelector('#bf');
+  const syncCard = () => {
+    const box = main.querySelector('#syncc'); if (!box) return; const c = Sync.cfg();
+    if (!Sync.on()) box.innerHTML = '<div class="muted" style="margin-bottom:8px">Посылки и черновики кода будут сохраняться в твой приватный Gist на GitHub и подтягиваться на других устройствах. Нужен токен GitHub с правом только <b>gist</b>: GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token → отметь галочку «gist». Вставь токен сюда и на втором устройстве тоже.</div><input id="stk" type="password" placeholder="ghp_…" autocomplete="off" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:inherit"><div class="row" style="margin-top:8px"><button class="primary" data-sy="on">Подключить</button></div><div class="muted" id="sys" style="margin-top:6px"></div>';
+    else box.innerHTML = '<div class="row"><span class="badge ok">подключено</span><span class="muted">' + (c.last ? 'последняя синхронизация: ' + new Date(c.last).toLocaleString('ru-RU') : 'ещё не синхронизировалось') + '</span></div>' + (c.err ? '<div class="muted" style="color:#c0392b;margin-top:6px">' + esc(c.err) + '</div>' : '') + '<div class="row" style="margin-top:8px"><button class="primary" data-sy="now">Синхронизировать сейчас</button><button data-sy="off">Отключить</button></div><div class="muted" id="sys" style="margin-top:6px"></div>';
+  };
+  syncCard();
   bf.onchange = async () => {
     try { const d = JSON.parse(await bf.files[0].text()); if (d.format !== 'vc-backup-v1') throw new Error('Это не файл копии');
       Object.keys(d.ls).forEach(k => localStorage.setItem(k, d.ls[k]));
@@ -524,6 +531,15 @@ function renderProfile(){
     if (t.dataset.th) { LS.set('vc.theme', t.dataset.th); render(); }
     if (t.dataset.fs) { const v = Math.min(22, Math.max(11, settings().fs + +t.dataset.fs)); LS.set('vc.fs', v); main.querySelector('#fsv').textContent = v; applySettings(); }
     if (t.dataset.rm) { LS.set('vc.runner', t.dataset.rm); renderProfile(); }
+    if (t.dataset.sy) {
+      const y = t.dataset.sy, st = main.querySelector('#sys');
+      if (y === 'off') { if (confirm('Отключить синхронизацию на этом устройстве? Данные в Gist останутся.')) { Sync.disconnect(); syncCard(); } return; }
+      if (y === 'on') { const v = (main.querySelector('#stk').value || '').trim(); if (!v) { st.textContent = 'Вставь токен'; return; } Sync.connect(v); }
+      st.textContent = 'Синхронизирую…';
+      try { const r = await Sync.run(); await loadContests(); toast(r.changed ? 'Данные обновлены с другого устройства' : 'Всё синхронизировано'); }
+      catch (err) { if (y === 'on') Sync.disconnect(); toast('Не получилось'); const s2 = main.querySelector('#sys'); syncCard(); const s3 = main.querySelector('#sys'); if (s3) { s3.style.color = '#c0392b'; s3.textContent = err.message; } return; }
+      syncCard(); return;
+    }
     const p = t.dataset.p;
     if (p === 'name') askName(false);
     if (p === 'sv') { LS.set('vc.prefix', main.querySelector('#px').value); toast('Префикс сохранён'); }
@@ -547,5 +563,11 @@ function renderProfile(){
   if (!LS.get('vc.asked', false)) askName(true);
   window.addEventListener('online', () => { if (S.tab === 'home') render(); });
   window.addEventListener('offline', () => { if (S.tab === 'home') render(); });
+  const autoSync = async () => {
+    if (!Sync.on() || navigator.onLine === false) return;
+    try { const r = await Sync.run(); if (r.changed) { await loadContests(); if (document.querySelector('.ta')) toast('Данные обновились — перезайди в задачу'); else render(); } } catch (e) {}
+  };
+  autoSync();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoSync(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
