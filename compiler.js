@@ -7,7 +7,7 @@
 
   function installed() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function spawn() {
-    worker = new Worker(BASE + 'worker.js');
+    worker = new Worker(BASE + 'worker.js?v=3');
     worker.onmessage = ev => { const p = pending[ev.data.id]; if (p) { delete pending[ev.data.id]; clearTimeout(p.t); ev.data.err ? p.rej(new Error(ev.data.err)) : p.res(ev.data.res); } };
     worker.onerror = e => { for (const k in pending) { pending[k].rej(new Error('воркер: ' + (e.message || 'ошибка'))); clearTimeout(pending[k].t); } pending = {}; kill(); };
   }
