@@ -1,13 +1,13 @@
 /* Офлайн-компилятор C++: clang в WebAssembly. Скачивается один раз (~60 МБ) по кнопке в профиле. */
 (function () {
   const CACHE = 'vc-wasmcc-v1', KEY = 'vcx.cc';
-  const FILES = ['clang', 'lld', 'memfs', 'sysroot.tar', 'shared.js', 'worker3.js'];
+  const FILES = ['clang', 'lld', 'memfs', 'sysroot.tar', 'shared4.js', 'worker4.js'];
   const BASE = 'wasmcc/';
   let worker = null, seq = 0, pending = {}, last = { code: null, wasm: null };
 
   function installed() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function spawn() {
-    worker = new Worker(BASE + 'worker3.js');
+    worker = new Worker(BASE + 'worker4.js');
     worker.onmessage = ev => { const p = pending[ev.data.id]; if (p) { delete pending[ev.data.id]; clearTimeout(p.t); ev.data.err ? p.rej(new Error(ev.data.err)) : p.res(ev.data.res); } };
     worker.onerror = e => { for (const k in pending) { pending[k].rej(new Error('воркер: ' + (e.message || 'ошибка'))); clearTimeout(pending[k].t); } pending = {}; kill(); };
   }
@@ -48,7 +48,9 @@
     tl: 10000,
   };
 
-  async function run(code, stdin) {
+  let chain = Promise.resolve();
+  function run(code, stdin) { const p = chain.then(() => run1(code, stdin)); chain = p.catch(() => {}); return p; }
+  async function run1(code, stdin) {
     if (last.code !== code) {
       const r = await call({ op: 'compile', code }, 120000);
       if (!r.ok) return { compileError: r.error || 'Ошибка компиляции' };

@@ -92,14 +92,30 @@ const Runner = {
   async runCpp(code, stdin, onStatus){
     const mode = this.mode();
     if (this.hasCppOffline() && mode !== 'online') {
+      // long double в офлайн-компиляторе считается с точностью double, поэтому в «Авто» такой код идёт онлайн
+      const risky = /long\s+double|__float128/.test(code);
+      if (mode === 'auto' && risky && navigator.onLine !== false) {
+        const r = await this.runCppOnline(code, stdin, onStatus);
+        if (r.kind !== 'ERR') return r;
+      }
       const t0 = Date.now();
+      let res = null;
       try {
         const r = await window.VC_COMPILER.run(code, stdin);
-        if (!r.compileError && r.ok === false && /Превышено время/.test(r.stderr || '')) return { kind: 'TL', stdout: '', stderr: '', message: r.stderr, ms: Date.now() - t0 };
-        if (r.compileError) return { kind: 'CE', message: r.compileError, ms: Date.now() - t0 };
-        return { kind: r.ok === false ? 'RE' : 'OK', stdout: r.stdout || '', stderr: r.stderr || '', message: '', ms: Date.now() - t0 };
+        if (r.compileError) res = { kind: 'CE', message: r.compileError, ms: Date.now() - t0 };
+        else if (r.ok === false && /Превышено время/.test(r.stderr || '')) res = { kind: 'TL', stdout: '', stderr: '', message: r.stderr, ms: Date.now() - t0 };
+        else res = { kind: r.ok === false ? 'RE' : 'OK', stdout: r.stdout || '', stderr: r.stderr || '', message: '', ms: Date.now() - t0 };
       } catch (e) {
         if (mode === 'offline') return { kind: 'ERR', message: 'Ошибка офлайн-компилятора: ' + e };
+      }
+      if (res) {
+        // в «Авто» подозрительные результаты офлайна перепроверяем онлайн (если есть сеть)
+        const doubt = res.kind === 'CE' || (res.kind === 'RE' && /Maximum call stack|unreachable|memory/i.test(res.stderr || ''));
+        if (mode === 'auto' && doubt && navigator.onLine !== false) {
+          const r = await this.runCppOnline(code, stdin, onStatus);
+          if (r.kind !== 'ERR') return r;
+        }
+        return res;
       }
     }
     if (mode === 'offline') return { kind: 'ERR', message: 'Офлайн-компилятор C++ не подключён. Переключи режим на «Авто» в профиле.' };

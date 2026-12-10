@@ -1,5 +1,5 @@
 /* Офлайн-компилятор C++ (clang 8 в WebAssembly, проект binji/wasm-clang, Apache-2.0). Работает в воркере. */
-self.importScripts('shared.js');
+self.importScripts('shared4.js');
 const CACHE = 'vc-wasmcc-v1';
 let api = null, readyP = null;
 let outBuf = '', errBuf = '', outLen = 0;
@@ -10,7 +10,10 @@ const STDCXX = [
   'deque','forward_list','fstream','functional','iomanip','ios','iostream','iterator','limits','list','map','memory','numeric','optional','queue',
   'random','ratio','set','sstream','stack','string','string_view','tuple','type_traits','unordered_map','unordered_set','utility','valarray','variant','vector','span','bit','cinttypes','cwchar'
 ].map(h => '#include <' + h + '>').join('\n');
-const SHIM = STDCXX + '\n';
+const SHIM = STDCXX + `
+template<class A, class B> constexpr typename std::common_type<A, B>::type __vc_gcd(A a, B b) { typename std::common_type<A, B>::type x = a < 0 ? -a : a, y = b < 0 ? -b : b; while (y) { auto t = x % y; x = y; y = t; } return x; }
+#define __gcd(a, b) __vc_gcd(a, b)
+`;
 
 
 const STUBS = `
@@ -26,6 +29,33 @@ static int cmp_(long double a_, long double b_, int nanret){
   if (ma==mb) return 0;
   int r = ma<mb ? -1 : 1;
   return sa ? -r : r;
+}
+
+static double q2d(long double q){ u128 x; __builtin_memcpy(&x,&q,16); int sg=(int)(x>>127); int e=(int)((x>>112)&0x7fff); u128 m=x&(((u128)1<<112)-1); double r;
+  if(e==0x7fff){ r = m? __builtin_nan("") : __builtin_inf(); }
+  else if(e==0) r=0;
+  else { int ex=e-16383; if(ex>1023) r=__builtin_inf(); else if(ex<-1022) r=0; else { unsigned long long bits=((unsigned long long)(ex+1023)<<52)|(unsigned long long)(m>>60); __builtin_memcpy(&r,&bits,8);} }
+  return sg? -r : r; }
+static long double d2q(double d){ unsigned long long b; __builtin_memcpy(&b,&d,8); int sg=(int)(b>>63); int e=(int)((b>>52)&0x7ff); unsigned long long m=b&((1ULL<<52)-1); u128 x;
+  if(e==0x7ff) x=((u128)0x7fff<<112)|((u128)m<<60); else if(e==0) x=0; else x=((u128)(e-1023+16383)<<112)|((u128)m<<60);
+  x|=((u128)sg)<<127; long double q; __builtin_memcpy(&q,&x,16); return q; }
+extern "C" {
+long double __addtf3(long double a,long double b){return d2q(q2d(a)+q2d(b));}
+long double __subtf3(long double a,long double b){return d2q(q2d(a)-q2d(b));}
+long double __multf3(long double a,long double b){return d2q(q2d(a)*q2d(b));}
+long double __divtf3(long double a,long double b){return d2q(q2d(a)/q2d(b));}
+double __trunctfdf2(long double a){return q2d(a);}
+float __trunctfsf2(long double a){return (float)q2d(a);}
+long double __extenddftf2(double a){return d2q(a);}
+long double __extendsftf2(float a){return d2q((double)a);}
+long double __floatsitf(int a){return d2q((double)a);}
+long double __floatunsitf(unsigned a){return d2q((double)a);}
+long double __floatditf(long long a){return d2q((double)a);}
+long double __floatunditf(unsigned long long a){return d2q((double)a);}
+int __fixtfsi(long double a){return (int)q2d(a);}
+unsigned __fixunstfsi(long double a){return (unsigned)q2d(a);}
+long long __fixtfdi(long double a){return (long long)q2d(a);}
+unsigned long long __fixunstfdi(long double a){return (unsigned long long)q2d(a);}
 }
 extern "C" {
 int __lttf2(long double a,long double b){return cmp_(a,b,1);}
@@ -81,9 +111,9 @@ async function compile(code) {
   try {
     const lld = await api.getModule('lld');
     const L = 'lib/wasm32-wasi';
-    await api.run(lld, 'wasm-ld', '--no-threads', '--export-dynamic', '-z', 'stack-size=1048576', '-L' + L, L + '/crt1.o', 'test.o', 'stubs.o', '-lc', '-lc++', '-lc++abi', '-lcanvas', '-o', 'test.wasm');
+    await api.run(lld, 'wasm-ld', '--no-threads', '--export-dynamic', '-z', 'stack-size=1048576', '-L' + L, L + '/crt1.o', 'test.o', 'stubs.o', '-lc-printscan-long-double', '-lc', '-lc++', '-lc++abi', '-lcanvas', '-o', 'test.wasm');
   } catch (e) {
-    return { ok: false, error: '[w3] Ошибка линковки:\n' + strip(errBuf || String(e)) };
+    return { ok: false, error: '[w4] Ошибка линковки:\n' + strip(errBuf || String(e)) };
   }
   const bytes = m.getFileContents('test.wasm').slice();
   return { ok: true, wasm: bytes, warn: strip(errBuf) };

@@ -446,7 +446,11 @@ class App {
   }
 
   clock_time_get(clock_id, precision, time_out) {
-    throw new NotImplemented('wasi_unstable', 'clock_time_get');
+    this.mem.check();
+    const ms = clock_id === 0 ? Date.now() : performance.now();
+    const ns = Math.floor(ms * 1e6);
+    this.mem.write64(time_out, ns % 4294967296, Math.floor(ns / 4294967296));
+    return ESUCCESS;
   }
 
   poll_oneoff(in_ptr, out_ptr, nsubscriptions, nevents_out) {
