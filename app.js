@@ -306,7 +306,7 @@ function renderTasks(c){
   S.lang = lang;
   const code = initialCode(c, p.id, lang);
   S.editor = createEditor(cb.querySelector('#ew'), { value:code, lang, onChange:v => LS.set(codeKey(c,p.id,lang), v) });
-  if (LS.get(codeKey(c,p.id,lang), null) === null && lang === 'cpp') S.editor.placeCaretAtMarker();
+  if (LS.get(codeKey(c,p.id,lang), null) === null) S.editor.placeCaretAtMarker();
   cb.querySelector('#stm').addEventListener('click', e => {
     const b = e.target.closest('[data-copy]'); if (b) copyText(p.samples[+b.dataset.copy][b.dataset.k]);
   });
@@ -497,7 +497,7 @@ function renderSandbox(){
   const def = lang === 'py' ? PY_TEMPLATE : settings().prefix + '\n' + MAIN_TEMPLATE;
   const saved = LS.get(key, null);
   S.sbEditor = createEditor(main.querySelector('#ew'), { value:saved !== null ? saved : def, lang, onChange:v => LS.set(key, v) });
-  if (saved === null && lang === 'cpp') S.sbEditor.placeCaretAtMarker();
+  if (saved === null) S.sbEditor.placeCaretAtMarker();
   main.querySelector('#si').value = LS.get('vc.sbx.in', '');
   main.querySelector('#si').addEventListener('input', e => LS.set('vc.sbx.in', e.target.value));
   main.querySelector('.seg').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { LS.set('vc.sbx.lang', b.dataset.l); renderSandbox(); } };
