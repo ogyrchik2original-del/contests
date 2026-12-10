@@ -12,6 +12,32 @@ const STDCXX = [
 ].map(h => '#include <' + h + '>').join('\n');
 const SHIM = STDCXX + '\n';
 
+
+const STUBS = `
+typedef unsigned __int128 u128;
+static int isnan_(u128 x){ u128 e=(x>>112)&0x7fff; u128 m=x&(((u128)1<<112)-1); return e==0x7fff && m!=0; }
+static int cmp_(long double a_, long double b_, int nanret){
+  u128 a, b; __builtin_memcpy(&a,&a_,16); __builtin_memcpy(&b,&b_,16);
+  if (isnan_(a)||isnan_(b)) return nanret;
+  int sa=(int)(a>>127), sb=(int)(b>>127);
+  u128 ma=a&~((u128)1<<127), mb=b&~((u128)1<<127);
+  if (ma==0 && mb==0) return 0;
+  if (sa!=sb) return sa? -1 : 1;
+  if (ma==mb) return 0;
+  int r = ma<mb ? -1 : 1;
+  return sa ? -r : r;
+}
+extern "C" {
+int __lttf2(long double a,long double b){return cmp_(a,b,1);}
+int __letf2(long double a,long double b){return cmp_(a,b,1);}
+int __gttf2(long double a,long double b){return cmp_(a,b,-1);}
+int __getf2(long double a,long double b){return cmp_(a,b,-1);}
+int __eqtf2(long double a,long double b){return cmp_(a,b,1);}
+int __netf2(long double a,long double b){return cmp_(a,b,1);}
+int __unordtf2(long double a,long double b){return isnan_(*(u128*)&a)||isnan_(*(u128*)&b);}
+}
+`;
+
 async function readBuffer(name) {
   const c = await caches.open(CACHE);
   let r = await c.match(name);
@@ -33,6 +59,9 @@ function init() {
     };
     api.memfs.addDirectory('include/c++/v1/bits');
     api.memfs.addFile('include/c++/v1/bits/stdc++.h', SHIM);
+    api.memfs.addFile('stubs.cc', STUBS);
+    const clang = await api.getModule('clang');
+    await api.run(clang, 'clang', '-cc1', '-emit-obj', ...api.clangCommonArgs, '-std=c++17', '-O1', '-o', 'stubs.o', '-x', 'c++', 'stubs.cc');
   })();
   return readyP;
 }
@@ -50,7 +79,9 @@ async function compile(code) {
     return { ok: false, error: strip(errBuf) || String(e) };
   }
   try {
-    await api.link('test.o', 'test.wasm');
+    const lld = await api.getModule('lld');
+    const L = 'lib/wasm32-wasi';
+    await api.run(lld, 'wasm-ld', '--no-threads', '--export-dynamic', '-z', 'stack-size=1048576', '-L' + L, L + '/crt1.o', 'test.o', 'stubs.o', '-lc', '-lc++', '-lc++abi', '-lcanvas', '-o', 'test.wasm');
   } catch (e) {
     return { ok: false, error: 'Ошибка линковки:\n' + strip(errBuf || String(e)) };
   }
