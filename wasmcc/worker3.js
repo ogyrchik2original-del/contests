@@ -83,7 +83,7 @@ async function compile(code) {
     const L = 'lib/wasm32-wasi';
     await api.run(lld, 'wasm-ld', '--no-threads', '--export-dynamic', '-z', 'stack-size=1048576', '-L' + L, L + '/crt1.o', 'test.o', 'stubs.o', '-lc', '-lc++', '-lc++abi', '-lcanvas', '-o', 'test.wasm');
   } catch (e) {
-    return { ok: false, error: 'Ошибка линковки:\n' + strip(errBuf || String(e)) };
+    return { ok: false, error: '[w3] Ошибка линковки:\n' + strip(errBuf || String(e)) };
   }
   const bytes = m.getFileContents('test.wasm').slice();
   return { ok: true, wasm: bytes, warn: strip(errBuf) };
