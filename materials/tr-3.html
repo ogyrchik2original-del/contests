@@ -1,0 +1,87 @@
+<p style="text-align:center">Цвета блоков: синий — определения, зелёный — теоремы, оранжевый — «на пальцах», фиолетовый — доказательства, бирюзовый — задачи, серый — код, красный — ловушки. Массивы нумеруются <b>с нуля</b>, если не сказано иное.</p><h4 class="h3">Что нужно уметь по теме</h4><p class="li">1) Центроид: определение и существование.</p><p class="li">2) Рекурсивная схема: центроид, обработка путей через него, рекурсия в компоненты.</p><p class="li">3) Уровней декомпозиции не больше log₂ n.</p><p class="li">4) Подсчёт пар вершин по расстоянию.</p><div class="mbox sum"><div class="mb-h">СУТЬ В ТРЁХ СТРОКАХ</div><p>1) Центроид — вершина, после удаления которой все оставшиеся куски имеют размер не больше n/2.</p><p>2) Берём центроид c; считаем все пути, <b>проходящие через c</b>; удаляем c и повторяем в каждой компоненте.</p><p>3) Каждая вершина попадает в O(log n) компонент, поэтому всё решение работает за O(n log n) или O(n log² n).</p></div><div class="mbox def"><div class="mb-h">КОГДА ПРИМЕНЯТЬ</div><p>Статистика по всем путям дерева: количество пар вершин с расстоянием ≤ K, ближайшая «помеченная» вершина (динамические запросы), пути с заданной суммой.</p></div><h2 class="h1">1. Центроид</h2><div class="mbox def"><div class="mb-h">ОПРЕДЕЛЕНИЕ</div><b>Центроид</b> дерева из n вершин — вершина, при удалении которой каждая из оставшихся компонент содержит не больше n/2 вершин.</div><div class="mbox thm"><div class="mb-h">ТЕОРЕМА</div><p>В любом дереве есть центроид.</p></div><div class="mbox proof"><div class="mb-h">ДОКАЗАТЕЛЬСТВО</div><p>Идём по дереву: стартуем в любой вершине v. Если какая-то компонента после удаления v больше n/2, переходим в соседа по направлению этой компоненты. Пусть мы перешли из v в соседа u, потому что компонента через u имела больше n/2 вершин. Тогда всё, что осталось «позади» u (включая v), содержит меньше n/2 вершин — значит, обратно идти не потребуется. Мы никогда не возвращаемся, дерево конечно, поэтому процесс остановится в вершине, где все компоненты ≤ n/2. ∎</p></div><div class="mbox plain"><div class="mb-h">ТО ЖЕ САМОЕ ПРОСТЫМИ СЛОВАМИ</div><p>Представь, что ты стоишь на перекрёстке и спрашиваешь: «В какой стороне больше половины города?» Идёшь в ту сторону. Ты не можешь возвращаться — позади теперь меньшая часть. В конце концов окажешься в точке, где ни в одну сторону нет больше половины — это и есть центроид.</p></div><h2 class="h1">2. Декомпозиция</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ: разрезаем пополам снова и снова</div><p>Найдём центроид c — все пути через c мы посчитаем сразу. Затем «сожжём» c: дерево распадётся на куски не больше n/2. В каждом куске повторим. Глубина рекурсии не больше log₂ n, потому что размер куска каждый раз хотя бы вдвое меньше.</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: число пар на расстоянии ≤ K</div><pre>struct CentroidCount {
+    vector&lt;vector&lt;int&gt;&gt;&amp; g;
+    int n;
+    long long K, ans = 0;
+    vector&lt;char&gt; removed;
+    vector&lt;int&gt; sz, parent;
+    CentroidCount(vector&lt;vector&lt;int&gt;&gt;&amp; g, long long K)
+        : g(g), n(g.size()), K(K), removed(n, 0), sz(n, 0), parent(n, -1) {}
+    // центроид компоненты, содержащей root: вершина, после удаления которой все части не больше половины
+    int findCentroid(int root) {
+        vector&lt;int&gt; order = {root};
+        parent[root] = -1;
+        for (int i = 0; i &lt; (int)order.size(); i++) {
+            int v = order[i];
+            sz[v] = 1;
+            for (int u : g[v])
+                if (!removed[u] &amp;&amp; u != parent[v]) {
+                    parent[u] = v;
+                    order.push_back(u);
+                }
+        }
+        for (int i = order.size() - 1; i &gt;= 1; i--)
+            sz[parent[order[i]]] += sz[order[i]];
+        int total = order.size(), c = root;
+        while (true) {  // идём в тяжёлого сына, пока он больше половины
+            bool moved = false;
+            for (int u : g[c])
+                if (!removed[u] &amp;&amp; u != parent[c] &amp;&amp; sz[u] * 2 &gt; total) {
+                    c = u;
+                    moved = true;
+                    break;
+                }
+            if (!moved)
+                break;
+        }
+        return c;
+    }
+    // расстояния от c до вершин, достижимых через соседа start (start лежит на расстоянии 1)
+    vector&lt;int&gt; collect(int c, int start) {
+        vector&lt;int&gt; d, who = {start}, from = {c}, dist = {1};
+        for (int i = 0; i &lt; (int)who.size(); i++) {
+            int v = who[i];
+            d.push_back(dist[i]);
+            for (int u : g[v])
+                if (!removed[u] &amp;&amp; u != from[i]) {
+                    who.push_back(u);
+                    from.push_back(v);
+                    dist.push_back(dist[i] + 1);
+                }
+        }
+        return d;
+    }
+    long long countPairs(vector&lt;int&gt; d) {  // пар i &lt; j с d[i] + d[j] &lt;= K
+        sort(d.begin(), d.end());
+        long long res = 0;
+        int j = (int)d.size() - 1;
+        for (int i = 0; i &lt; (int)d.size(); i++) {
+            while (j &gt;= 0 &amp;&amp; d[i] + d[j] &gt; K)
+                j--;
+            res += max(0, min(j, (int)d.size() - 1) + 1);
+            if (j &gt;= i)
+                res--;  // пара (i, i) не считается
+        }
+        return res / 2;  // каждая пара посчитана дважды
+    }
+    void solve(int root) {
+        int c = findCentroid(root);
+        removed[c] = 1;
+        vector&lt;int&gt; all = {0};  // 0 - сам центроид
+        for (int u : g[c]) {
+            if (removed[u])
+                continue;
+            vector&lt;int&gt; d = collect(c, u);
+            ans -=
+                countPairs(d);  // пары внутри одного поддерева путь через c не проходит
+            all.insert(all.end(), d.begin(), d.end());
+        }
+        ans += countPairs(all);
+        for (int u : g[c])
+            if (!removed[u])
+                solve(u);
+    }
+    long long run() {
+        solve(0);
+        return ans;
+    }
+};</pre><p>В каждой компоненте собираем расстояния от центроида до всех вершин (по поддеревьям соседей). Пар через c — это пары (x, y) из разных поддеревьев с d[x] + d[y] ≤ K. Считаем «все пары» минус «пары внутри одного поддерева» — через сортировку и два указателя.</p></div><div class="mbox walk"><div class="mb-h">РАЗБОР НА ПРИМЕРЕ: дерево из семи вершин, K = 2</div><p>Центроид — вершина 4 (под вершинами указано расстояние до него).</p><svg class="fig" viewBox="0 0 306 346" width="306" role="img"><line style="stroke:var(--muted);stroke-width:1.6;fill:none" x1="106.0" y1="28" x2="106.0" y2="98"/><line style="stroke:var(--muted);stroke-width:1.6;fill:none" x1="106.0" y1="98" x2="40" y2="168"/><line style="stroke:var(--muted);stroke-width:1.6;fill:none" x1="106.0" y1="98" x2="172.0" y2="168"/><line style="stroke:var(--muted);stroke-width:1.6;fill:none" x1="172.0" y1="168" x2="128" y2="238"/><line style="stroke:var(--muted);stroke-width:1.6;fill:none" x1="172.0" y1="168" x2="216.0" y2="238"/><line style="stroke:var(--muted);stroke-width:1.6;fill:none" x1="216.0" y1="238" x2="216" y2="308"/><circle style="fill:#bbf7d0;stroke:#16a34a;stroke-width:2" cx="40" cy="168" r="18"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="40" y="168">3</text><text style="text-anchor:start;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="62" y="168">d=2</text><circle style="fill:#bbf7d0;stroke:#16a34a;stroke-width:2" cx="128" cy="238" r="18"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="128" y="238">5</text><text style="text-anchor:start;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="150" y="238">d=1</text><circle style="fill:#bbf7d0;stroke:#16a34a;stroke-width:2" cx="216" cy="308" r="18"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="216" y="308">7</text><text style="text-anchor:start;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="238" y="308">d=2</text><circle style="fill:#bbf7d0;stroke:#16a34a;stroke-width:2" cx="216.0" cy="238" r="18"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="216.0" y="238">6</text><text style="text-anchor:start;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="238.0" y="238">d=1</text><circle style="fill:#fde68a;stroke:#f59e0b;stroke-width:2" cx="172.0" cy="168" r="18"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="172.0" y="168">4</text><text style="text-anchor:start;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="194.0" y="168">d=0</text><circle style="fill:#bbf7d0;stroke:#16a34a;stroke-width:2" cx="106.0" cy="98" r="18"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="106.0" y="98">2</text><text style="text-anchor:start;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="128.0" y="98">d=1</text><circle style="fill:#bbf7d0;stroke:#16a34a;stroke-width:2" cx="106.0" cy="28" r="18"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="106.0" y="28">1</text><text style="text-anchor:start;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="128.0" y="28">d=2</text></svg><p>После удаления центроида остаются компоненты: [[1, 2, 3], [5], [6, 7]] — все не больше 7/2 → не больше 3 вершин. Пары на расстоянии ≤ 2 для центроида: считаем расстояния до всех вершин, отбираем пары с суммой ≤ 2 из разных поддеревьев и сам центроид с близкими вершинами. Дальше то же в каждой компоненте. Итоговое число пар вершин с расстоянием ≤ 2: <b>13</b> (проверено прямым перебором всех пар).</p></div><div class="mbox trap"><div class="mb-h">ЛОВУШКИ</div><p>1) <b>Забыли вычесть пары внутри одного поддерева</b> центроида — они получат слишком короткое «расстояние» через c.</p><p>2) Рекурсивный сбор расстояний может переполнить стек — в коде всё сделано очередями.</p><p>3) Нужно помечать удалённые вершины (removed) и не заходить в них.</p><p>4) Без сортировки (два указателя) было бы O(n²); с сортировкой всего O(n log² n).</p></div><h2 class="h1">3. Олимпиадные задачи</h2><div class="mbox ex"><div class="mb-h">ЗАДАЧА 1: Пары с суммой пути</div><p>Веса на рёбрах; сколько пар вершин, у которых сумма весов пути ≤ K?</p><p><i>Подсказки по шагам:</i></p><p class="li">Те же идеи, но расстояния — суммы весов от центроида.</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 2: Ближайшая красная</div><p>Покрась вершину в красный; запрос — расстояние от v до ближайшей красной.</p><p><i>Подсказки по шагам:</i></p><p class="li">Для каждой вершины v храним предков по декомпозиции (их O(log n)) и расстояния до них; best[c] — ближайшая красная в компоненте c.</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 3: Пути заданной длины</div><p>Сколько путей ровно длины L?</p><p><i>Подсказки по шагам:</i></p><p class="li">В каждой компоненте считаем cnt[d] — сколько вершин на расстоянии d; пары через центроид считаем свёрткой cnt (с вычитанием внутри поддеревьев).</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 4: Центр дерева</div><p>Найти центроид дерева за O(n).</p><p><i>Подсказки по шагам:</i></p><p class="li">Посчитай размеры поддеревьев и иди в тяжёлого сына, пока его размер больше n/2.</p></div><div class="mbox ex"><div class="mb-h">ПРОВЕРЬ СЕБЯ</div><p class="li">1) Что такое центроид и почему он существует?</p><p class="li">2) Почему глубина декомпозиции ≤ log₂ n?</p><p class="li">3) Зачем вычитать пары внутри одного поддерева?</p><p class="li">4) За сколько работает подсчёт пар на расстоянии ≤ K?</p></div>

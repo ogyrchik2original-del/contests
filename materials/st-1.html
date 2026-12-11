@@ -1,0 +1,108 @@
+<p style="text-align:center">Цвета блоков: синий — определения, зелёный — теоремы, оранжевый — «на пальцах», фиолетовый — доказательства, бирюзовый — задачи, серый — код, красный — ловушки. Массивы нумеруются <b>с нуля</b>, если не сказано иное.</p><h4 class="h3">Что нужно уметь по теме</h4><p class="li">1) Префикс-функция и Z-функция: определение и как их считать за O(n).</p><p class="li">2) Поиск подстроки (КМП) и период строки.</p><p class="li">3) Хэши: сравнение подстрок за O(1), защита от анти-хэша.</p><p class="li">4) Когда что брать.</p><div class="mbox sum"><div class="mb-h">СУТЬ В ТРЁХ СТРОКАХ</div><p>1) Префикс-функция π[i] — длина самого длинного <b>собственного</b> префикса s[0..i], совпадающего с суффиксом той же подстроки (граница).</p><p>2) Z-функция z[i] — длина общего префикса всей строки и суффикса, начинающегося в i.</p><p>3) Хэши превращают сравнение подстрок в сравнение двух чисел.</p></div><div class="mbox def"><div class="mb-h">КОГДА ПРИМЕНЯТЬ</div><p>Поиск образца в тексте, период строки, число различных подстрок (с суффмассивом), сравнение подстрок за O(1) (хэш), палиндромы и совпадения с префиксом.</p></div><h2 class="h1">1. Префикс-функция</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ</div><p>Ищем границу строки s[0..i]: самый длинный префикс, равный концу подстроки. Если знаем границу для i−1 длины k, то новая граница — это та же граница, <b>продлённая на символ s[i]</b>, если s[i] = s[k]. Если не совпало, пробуем более короткую границу — ту, что у уже найденной границы (π[k−1]). Так мы «откатываемся» по цепочке границ.</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: префикс-функция</div><pre>// pi[i] - длина наибольшей собственной границы (префикс = суффикс) строки s[0..i]
+vector&lt;int&gt; prefixFunction(const string&amp; s) {
+    int n = s.size();
+    vector&lt;int&gt; pi(n, 0);
+    for (int i = 1; i &lt; n; i++) {
+        int k = pi[i - 1];
+        while (k &gt; 0 &amp;&amp; s[i] != s[k])
+            k = pi[k - 1];  // откатываемся по границам
+        if (s[i] == s[k])
+            k++;
+        pi[i] = k;
+    }
+    return pi;
+}
+// z[i] - длина наибольшего общего префикса s и суффикса s[i..]
+vector&lt;int&gt; zFunction(const string&amp; s) {
+    int n = s.size();
+    vector&lt;int&gt; z(n, 0);
+    int l = 0,
+        r = 0;  // [l, r) - самый правый найденный отрезок, совпадающий с префиксом
+    for (int i = 1; i &lt; n; i++) {
+        if (i &lt; r)
+            z[i] = min(r - i, z[i - l]);  // используем уже известное
+        while (i + z[i] &lt; n &amp;&amp; s[z[i]] == s[i + z[i]])
+            z[i]++;
+        if (i + z[i] &gt; r) {
+            l = i;
+            r = i + z[i];
+        }
+    }
+    return z;
+}
+// все позиции вхождения pat в text
+vector&lt;int&gt; findAll(const string&amp; text, const string&amp; pat) {
+    string s = pat + '#' + text;  // '#' - разделитель, которого нет в строках
+    vector&lt;int&gt; pi = prefixFunction(s), res;
+    for (int i = pat.size() + 1; i &lt; (int)s.size(); i++)
+        if (pi[i] == (int)pat.size())
+            res.push_back(i - 2 * pat.size());
+    return res;
+}</pre><p>Время O(n): k растёт не больше чем на 1 за шаг, а цикл while уменьшает k, поэтому суммарно уменьшений не больше увеличений (амортизация).</p></div><div class="mbox walk"><div class="mb-h">РАЗБОР НА ПРИМЕРЕ: s = «abcabca»</div><p>Строка: a b c a b c a. π — длина наибольшей границы каждого префикса.</p><table class="mtbl"><tr><th>i</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr><tr><td>s[i]</td><td>a</td><td>b</td><td>c</td><td>a</td><td>b</td><td>c</td><td>a</td></tr><tr><td>π[i]</td><td>0</td><td>0</td><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr><tr><td>z[i]</td><td>0</td><td>0</td><td>0</td><td>4</td><td>0</td><td>0</td><td>1</td></tr></table><p>Разберём π[5] = 3: подстрока «abcabc» имеет границу «abc» (префикс = суффикс) длины 3. А π[6] = 4: у «abcabca» граница «abca» длины 4. Видно, что строка периодична: период = n − π[n−1] = 7 − 4 = <b>3</b> («abc» повторяется).</p></div><div class="mbox thm"><div class="mb-h">ПОИСК ПОДСТРОКИ (КМП)</div><p>Чтобы найти все вхождения pat в text, считаем π для строки <b>pat + «#» + text</b>, где «#» — символ, которого нет в строках. Позиции i, где π[i] = |pat|, — концы вхождений.</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: поиск</div><pre>// pi[i] - длина наибольшей собственной границы (префикс = суффикс) строки s[0..i]
+vector&lt;int&gt; prefixFunction(const string&amp; s) {
+    int n = s.size();
+    vector&lt;int&gt; pi(n, 0);
+    for (int i = 1; i &lt; n; i++) {
+        int k = pi[i - 1];
+        while (k &gt; 0 &amp;&amp; s[i] != s[k])
+            k = pi[k - 1];  // откатываемся по границам
+        if (s[i] == s[k])
+            k++;
+        pi[i] = k;
+    }
+    return pi;
+}
+// z[i] - длина наибольшего общего префикса s и суффикса s[i..]
+vector&lt;int&gt; zFunction(const string&amp; s) {
+    int n = s.size();
+    vector&lt;int&gt; z(n, 0);
+    int l = 0,
+        r = 0;  // [l, r) - самый правый найденный отрезок, совпадающий с префиксом
+    for (int i = 1; i &lt; n; i++) {
+        if (i &lt; r)
+            z[i] = min(r - i, z[i - l]);  // используем уже известное
+        while (i + z[i] &lt; n &amp;&amp; s[z[i]] == s[i + z[i]])
+            z[i]++;
+        if (i + z[i] &gt; r) {
+            l = i;
+            r = i + z[i];
+        }
+    }
+    return z;
+}
+// все позиции вхождения pat в text
+vector&lt;int&gt; findAll(const string&amp; text, const string&amp; pat) {
+    string s = pat + '#' + text;  // '#' - разделитель, которого нет в строках
+    vector&lt;int&gt; pi = prefixFunction(s), res;
+    for (int i = pat.size() + 1; i &lt; (int)s.size(); i++)
+        if (pi[i] == (int)pat.size())
+            res.push_back(i - 2 * pat.size());
+    return res;
+}</pre><p>Здесь же — Z-функция: аналог префикс-функции, часто удобнее для задач вида «сколько совпадает с началом».</p></div><div class="mbox walk"><div class="mb-h">РАЗБОР НА ПРИМЕРЕ: pat = «aba», text = «ababa»</div><p>Строка «aba#ababa» → π = [0, 0, 1, 0, 1, 2, 3, 2, 3]. Значение 3 (равное длине образца) стоит на позициях [6, 8] строки склейки. Вычитая 2·|pat| = 6, получаем начала вхождений в тексте: <b>[0, 2]</b>. Вхождения пересекаются в символе «a», и КМП находит оба.</p></div><h2 class="h1">2. Z-функция</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ</div><p>Z-функция хранит отрезок [l, r) — самое правое найденное совпадение с префиксом. Для нового i, если оно внутри [l, r), то подстрока s[i..r) совпадает с s[i−l..r−l), и мы уже знаем z[i−l] — берём его (не больше, чем r − i) без повторных сравнений, а потом продлеваем сравнением. Так каждый символ сравнивается не больше одного раза «вправо».</p></div><h2 class="h1">3. Хэши</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ</div><p>Представим строку как число в системе счисления с основанием B. Тогда подстроку можно получить вычитанием: h[r] − h[l]·B^(r−l). Если хэши подстрок равны — вероятно, подстроки равны.</p></div><div class="mbox walk"><div class="mb-h">РАЗБОР НА ПРИМЕРЕ: «abab», основание 10, a = 1, b = 2</div><p>Префиксные хэши: h = [0, 1, 12, 121, 1212]. Хэш подстроки [1, 3): h[3] = 121 — это «aba»; отбросим первую букву «a», вычтя 1·10² = 100, получим <b>21</b> — это «ba» (цифры 2 и 1). Хэши [0, 2) и [2, 4): 12 и 1212 − 12·100 = 12 — равны, и правда «ab» = «ab».</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: хэш по модулю 2⁶¹ − 1</div><pre>// хэш подстроки за O(1); модуль 2^61 - 1, основание случайное
+struct StrHash {
+    static const unsigned long long MOD = (1ULL &lt;&lt; 61) - 1;
+    vector&lt;unsigned long long&gt; h, pw;
+    static unsigned long long mul(unsigned long long a, unsigned long long b) {
+        __uint128_t t = (__uint128_t)a * b;
+        unsigned long long r =
+            (unsigned long long)(t &amp; MOD) + (unsigned long long)(t &gt;&gt; 61);
+        return r &gt;= MOD ? r - MOD : r;
+    }
+    StrHash(const string&amp; s) {
+        mt19937_64 rng(chrono::steady_clock::now().time_since_epoch().count());
+        unsigned long long base = rng() % (MOD - 1000) + 500;
+        int n = s.size();
+        h.assign(n + 1, 0);
+        pw.assign(n + 1, 1);
+        for (int i = 0; i &lt; n; i++) {
+            h[i + 1] = mul(h[i], base) + (unsigned char)s[i];
+            if (h[i + 1] &gt;= MOD)
+                h[i + 1] -= MOD;
+            pw[i + 1] = mul(pw[i], base);
+        }
+    }
+    unsigned long long get(int l, int r) {  // хэш s[l..r)
+        unsigned long long res = h[r] + MOD - mul(h[l], pw[r - l]);
+        return res &gt;= MOD ? res - MOD : res;
+    }
+};</pre><p>Модуль 2⁶¹ − 1 + случайное основание делает подбор анти-хэш тестов практически невозможным. Умножение через <code>__uint128_t</code>.</p></div><div class="mbox trap"><div class="mb-h">ЛОВУШКИ</div><p>1) Хэш по модулю 10⁹+7 с фиксированным основанием ломается анти-хэш тестами и парадоксом дней рождения (n² пар подстрок).</p><p>2) Забыли разделитель «#» в КМП — образец «склеится» с текстом.</p><p>3) Хэш используют, когда допустима малая вероятность ошибки. Если нужна гарантия — Z/КМП, суффиксный массив.</p><p>4) В хэше буква 0 не должна равняться нулю: используйте код символа, не вычитая «a».</p></div><h2 class="h1">4. Олимпиадные задачи</h2><div class="mbox ex"><div class="mb-h">ЗАДАЧА 1: Минимальный период</div><p>Найти наименьший период строки длиной n ≤ 10⁶.</p><p><i>Подсказки по шагам:</i></p><p class="li">n − π[n−1] — кандидат; если он делит n, ответ такой, иначе период — вся строка.</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 2: Сколько раз префикс</div><p>Для каждого префикса посчитать, сколько раз он встречается в строке как подстрока.</p><p><i>Подсказки по шагам:</i></p><p class="li">Количество вхождений префикса длины k — число i с π[i] ≥ k, распространённых вверх по цепочке границ: cnt[π[i]]++, потом cnt[π[k−1]] += cnt[k] от длинных к коротким.</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 3: Палиндром + хэш</div><p>Сколько подстрок — палиндромы? n ≤ 5000.</p><p><i>Подсказки по шагам:</i></p><p class="li">Для центра каждой позиции расширяем через хэш прямой и обратной строк и двоичный поиск радиуса (O(n log n)); или используй Манакера.</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 4: Совпадение префикса с суффиксом</div><p>Найти все длины k, для которых префикс длины k равен суффиксу длины k.</p><p><i>Подсказки по шагам:</i></p><p class="li">Цепочка границ: n → π[n−1] → π[π[n−1]−1] → …</p></div><div class="mbox ex"><div class="mb-h">ПРОВЕРЬ СЕБЯ</div><p class="li">1) Что такое граница и как считается π?</p><p class="li">2) Почему префикс-функция работает за O(n)?</p><p class="li">3) Как найти все вхождения образца?</p><p class="li">4) Чем плох фиксированный модуль 10⁹+7?</p></div>
