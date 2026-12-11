@@ -1,0 +1,50 @@
+<p style="text-align:center">Цвета блоков: синий — определения, зелёный — теоремы, оранжевый — «на пальцах», фиолетовый — доказательства, бирюзовый — примеры, серый — код, красный — ловушки. Массивы нумеруются <b>с нуля</b>, как в твоих конспектах.</p><h4 class="h3">Что нужно уметь по теме</h4><p class="li">1) Корневая декомпозиция: блоки, запросы за O(√n).</p><p class="li">2) Алгоритм Мо: порядок запросов и оценка O(n√q).</p><p class="li">3) Когда они лучше дерева отрезков.</p><h2 class="h1">1. Корневая декомпозиция</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ: блоки по √n</div><p>Разрежем массив на блоки длины B ≈ √n. Про каждый блок храним готовую сумму (и «отложенное прибавление»). Запрос [l, r]: два неполных блока по краям считаем по элементам (до 2B элементов), а целые блоки между ними — за O(1) каждый (их не больше n/B). Итого O(B + n/B) = O(√n).</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: прибавление и сумма на отрезке</div><pre>struct Sqrt {
+    int n, B; vector&lt;long long&gt; a, blockSum, blockAdd;
+    Sqrt(vector&lt;long long&gt;&amp; v) : n(v.size()), a(v){
+        B = max(1, (int)sqrt((double)n));
+        int cnt = (n + B - 1) / B;
+        blockSum.assign(cnt, 0); blockAdd.assign(cnt, 0);
+        for(int i = 0; i &lt; n; i++) blockSum[i / B] += a[i];
+    }
+    void add(int l, int r, long long x){
+        int bl = l / B, br = r / B;
+        if(bl == br){
+            for(int i = l; i &lt;= r; i++){ a[i] += x; blockSum[bl] += x; }
+            return;
+        }
+        for(int i = l; i &lt; (bl + 1) * B; i++){ a[i] += x; blockSum[bl] += x; }       // левый неполный блок
+        for(int b = bl + 1; b &lt; br; b++){ blockAdd[b] += x; blockSum[b] += x * B; }  // целые блоки
+        for(int i = br * B; i &lt;= r; i++){ a[i] += x; blockSum[br] += x; }            // правый неполный блок
+    }
+    long long sum(int l, int r){
+        int bl = l / B, br = r / B; long long s = 0;
+        auto val = [&amp;](int i){ return a[i] + blockAdd[i / B]; };
+        if(bl == br){ for(int i = l; i &lt;= r; i++) s += val(i); return s; }
+        for(int i = l; i &lt; (bl + 1) * B; i++) s += val(i);
+        for(int b = bl + 1; b &lt; br; b++) s += blockSum[b];
+        for(int i = br * B; i &lt;= r; i++) s += val(i);
+        return s;
+    }
+};</pre><p>Для целых блоков меняем только blockAdd и blockSum, элементы не трогаем. Чтение элемента — a[i] + blockAdd[i / B].</p></div><div class="mbox thm"><div class="mb-h">ОЦЕНКА</div><p>На запрос уходит O(B) на неполные блоки и O(n/B) на целые. Минимум суммы B + n/B достигается при B = √n, получаем O(√n).</p></div><div class="mbox idea"><div class="mb-h">КОГДА ПОДХОДИТ</div><p>Когда у операции нет красивого слияния для дерева отрезков (например, «сколько различных значений», «мода на отрезке»), а нужно хоть какое-то решение быстрее O(n) на запрос. Корневая часто проще и гибче, но медленнее дерева отрезков.</p></div><h2 class="h1">2. Алгоритм Мо</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ: двигаем окно</div><p>Оффлайн-запросы вида «ответ на отрезке [l, r]», когда мы умеем <b>добавлять и удалять один элемент</b> и поддерживать ответ. Держим текущее окно [curL, curR] и для каждого запроса сдвигаем границы к нужным. Хитрость — <b>порядок обработки</b>: сортируем запросы так, чтобы суммарное движение границ было маленьким.</p></div><div class="mbox def"><div class="mb-h">ПОРЯДОК</div><p>Делим левые границы на блоки по B = n/√q. Сортируем запросы по номеру блока левой границы, внутри блока по правой границе (чётные блоки по возрастанию, нечётные по убыванию — «змейка»; это ускоряет вдвое).</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: число различных на отрезках</div><pre>vector&lt;int&gt; moDistinct(vector&lt;int&gt;&amp; a, vector&lt;pair&lt;int,int&gt;&gt;&amp; queries){   // a - значения 0..M-1 после сжатия
+    int n = a.size(), q = queries.size();
+    int B = max(1, (int)(n / sqrt((double)q + 1)));
+    vector&lt;int&gt; order(q), ans(q), cnt(*max_element(a.begin(), a.end()) + 1, 0);
+    iota(order.begin(), order.end(), 0);
+    sort(order.begin(), order.end(), [&amp;](int x, int y){
+        int bx = queries[x].first / B, by = queries[y].first / B;
+        if(bx != by) return bx &lt; by;
+        return (bx % 2 == 0) ? queries[x].second &lt; queries[y].second : queries[x].second &gt; queries[y].second;   // змейка
+    });
+    int curL = 0, curR = -1, distinct = 0;
+    auto addEl = [&amp;](int i){ if(cnt[a[i]]++ == 0) distinct++; };
+    auto delEl = [&amp;](int i){ if(--cnt[a[i]] == 0) distinct--; };
+    for(int id : order){
+        auto [l, r] = queries[id];
+        while(curL &gt; l) addEl(--curL);          // сначала расширяем, потом сужаем
+        while(curR &lt; r) addEl(++curR);
+        while(curL &lt; l) delEl(curL++);
+        while(curR &gt; r) delEl(curR--);
+        ans[id] = distinct;
+    }
+    return ans;
+}</pre><p>Чтобы count не уходил в отрицательные значения, <b>сначала расширяем</b> окно (while curL &gt; l, while curR &lt; r), и только потом сужаем.</p></div><div class="mbox thm"><div class="mb-h">ОЦЕНКА O((n + q)·√n)</div><p>Внутри одного блока левых границ: левая граница двигается не больше B за запрос — суммарно q·B. Правая граница внутри блока движется монотонно — не больше n; блоков n/B, поэтому суммарно n²/B. Итого q·B + n²/B. При B = n/√q получаем n√q + n√q = O(n√q).</p></div><div class="mbox trap"><div class="mb-h">ЧАСТЫЕ ОШИБКИ</div><p>1) Порядок while-ов: сужение раньше расширения может дать curL &gt; curR + 1 и отрицательные счётчики.</p><p>2) Сортировка без «змейки» не ошибка, но медленнее.</p><p>3) Забыли сжать значения (счётчики cnt[]).</p><p>4) Ответы нужно вывести в исходном порядке — храните индексы запросов.</p><p>5) Нельзя, если нет операции удаления элемента (тогда Мо с откатом — сложнее).</p><p>6) Запросы онлайн (с зависимостью от предыдущего ответа) — Мо не применим.</p></div><h2 class="h1">3. Типичные задачи</h2><div class="mbox ex"><div class="mb-h">ЗАДАЧА 1: число различных на отрезке</div><p>Мо (как в коде) или персистентное/оффлайн Фенвик.</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 2: сумма по значениям cnt² на отрезке</div><p>Мо: при добавлении ответ += 2·cnt + 1, при удалении −= 2·cnt − 1.</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 3: мода на отрезке</div><p>Корневая декомпозиция или Мо с поддержкой cnt и cntOfCnt.</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 4: прибавление на отрезке и сумма — когда писать лень</div><p>Корневая на 20 строк вместо ленивого дерева.</p></div><div class="mbox ex"><div class="mb-h">ПРОВЕРЬ СЕБЯ</div><p class="li">1) Откуда берётся √n в корневой декомпозиции?</p><p class="li">2) Докажи оценку алгоритма Мо.</p><p class="li">3) Зачем «змейка»?</p><p class="li">4) Какие операции нужны для Мо?</p></div>

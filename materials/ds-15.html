@@ -1,0 +1,57 @@
+<p style="text-align:center">Цвета блоков: синий — определения, зелёный — теоремы, оранжевый — «на пальцах», фиолетовый — доказательства, бирюзовый — примеры, серый — код, красный — ловушки. Массивы нумеруются <b>с нуля</b>, как в твоих конспектах.</p><h4 class="h3">Что нужно уметь по теме</h4><p class="li">1) Декартово дерево: ключ + случайный приоритет.</p><p class="li">2) split и merge, на них выражаются вставка и удаление.</p><p class="li">3) Неявный ключ: массив как дерево, развороты и сумма на отрезке.</p><p class="li">4) Оценка глубины O(log n) в среднем.</p><h2 class="h1">1. Что это</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ: дерево + куча в одном</div><p>Каждой вершине даём <b>случайный приоритет</b>. По ключам это обычное двоичное дерево поиска (слева меньше, справа больше), по приоритетам — куча (у родителя приоритет выше). Если ключи и приоритеты заданы, форма дерева <b>единственна</b>. А поскольку приоритеты случайны, дерево получается «в среднем» сбалансированным.</p></div><div class="mbox thm"><div class="mb-h">ТЕОРЕМА (без полного доказательства)</div><p>Ожидаемая глубина вершины в декартовом дереве из n вершин — O(log n); поэтому все операции — O(log n) в среднем.</p></div><div class="mbox proof"><div class="mb-h">ИДЕЯ ДОКАЗАТЕЛЬСТВА</div><p>Случайные приоритеты равносильны случайному порядку вставки ключей в обычное двоичное дерево поиска. Для такого дерева ожидаемая глубина — O(log n) (как в быстрой сортировке: опорный элемент случайный, ожидаемая глубина рекурсии O(log n)). ∎</p></div><h2 class="h1">2. Split и merge</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ</div><p><b>split(v, k)</b> — разрезает дерево на два: первые k элементов и остальные. <b>merge(a, b)</b> — склеивает два дерева, где все элементы a стоят левее элементов b. Все остальные операции выражаются через них. Например, вставка элемента на позицию p = split по p, склейка (левая часть + новая вершина + правая часть).</p></div><div class="mbox def"><div class="mb-h">НЕЯВНЫЙ КЛЮЧ</div><p>Ключи вообще не храним! Позиция вершины = число вершин слева от неё (подсчитываем через размер поддерева sz). Так дерево представляет <b>массив</b>, в котором можно вставлять, удалять и разворачивать подотрезки.</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: массив на декартовом дереве</div><pre>mt19937 treapRng(712367);
+struct Treap {
+    struct Node { int l = 0, r = 0, sz = 1, pri; long long val, sum; bool rev = false; };
+    vector&lt;Node&gt; t;
+    Treap(){ t.push_back(Node()); t[0].sz = 0; t[0].val = t[0].sum = 0; }   // узел 0 - пустое дерево
+    int newNode(long long v){
+        Node nd; nd.pri = treapRng(); nd.val = nd.sum = v;
+        t.push_back(nd); return t.size() - 1;
+    }
+    void pull(int v){ t[v].sz = t[t[v].l].sz + t[t[v].r].sz + 1; t[v].sum = t[t[v].l].sum + t[t[v].r].sum + t[v].val; }
+    void push(int v){
+        if(!t[v].rev) return;
+        swap(t[v].l, t[v].r);
+        t[t[v].l].rev ^= 1; t[t[v].r].rev ^= 1;     // у узла 0 флаг безвреден: он ни на что не влияет
+        t[v].rev = false;
+    }
+    // split: первые k элементов в a, остальные в b
+    void split(int v, int k, int&amp; a, int&amp; b){
+        if(!v){ a = b = 0; return; }
+        push(v);
+        if(t[t[v].l].sz &lt; k){
+            split(t[v].r, k - t[t[v].l].sz - 1, t[v].r, b); a = v;
+        } else {
+            split(t[v].l, k, a, t[v].l); b = v;
+        }
+        pull(v);
+    }
+    int merge(int a, int b){
+        if(!a || !b) return a ? a : b;
+        if(t[a].pri &gt; t[b].pri){ push(a); t[a].r = merge(t[a].r, b); pull(a); return a; }
+        push(b); t[b].l = merge(a, t[b].l); pull(b); return b;
+    }
+    // вставить значение v на позицию pos (0..size)
+    int insert(int root, int pos, long long v){
+        int a, b; split(root, pos, a, b);
+        return merge(merge(a, newNode(v)), b);
+    }
+    int erase(int root, int pos){
+        int a, b, c; split(root, pos, a, b); split(b, 1, b, c);
+        return merge(a, c);
+    }
+    int reverse(int root, int l, int r){                // развернуть отрезок [l, r]
+        int a, b, c; split(root, l, a, b); split(b, r - l + 1, b, c);
+        t[b].rev ^= 1;
+        return merge(merge(a, b), c);
+    }
+    long long sum(int root, int l, int r){
+        int a, b, c; split(root, l, a, b); split(b, r - l + 1, b, c);
+        long long s = t[b].sum;
+        merge(merge(a, b), c);                           // собрать обратно (корень не меняем ответом)
+        return s;
+    }
+    void collect(int v, vector&lt;long long&gt;&amp; out){
+        if(!v) return; push(v);
+        collect(t[v].l, out); out.push_back(t[v].val); collect(t[v].r, out);
+    }
+};</pre><p>Узел 0 — пустое дерево (sz = 0). <code>push</code> применяет отложенный разворот: меняет детей местами и передаёт флаг вниз. <code>pull</code> пересчитывает размер и сумму.</p></div><div class="mbox thm"><div class="mb-h">ОБЪЯСНЕНИЕ split</div><p>Если в левом поддереве меньше k вершин, то корень и всё левое поддерево уходят в левую часть, а режем правое поддерево (k уменьшаем на размер левого плюс один). Иначе корень идёт в правую часть, режем левое поддерево. После вызова пересчитываем <code>pull</code>.</p></div><div class="mbox thm"><div class="mb-h">ОБЪЯСНЕНИЕ merge</div><p>У кого приоритет выше — тот корень объединённого дерева. Если выше приоритет у a, то его правое поддерево заменяется на merge(a.r, b); иначе левое поддерево b заменяется на merge(a, b.l).</p></div><div class="mbox trap"><div class="mb-h">ЧАСТЫЕ ОШИБКИ</div><p>1) Забыли <code>push</code> в начале split/merge: флаг разворота потеряется.</p><p>2) Не вызвали <code>pull</code> после изменения детей: размеры и суммы неверны.</p><p>3) Плохой генератор приоритетов (например <code>rand()</code> с малым диапазоном): много равных.</p><p>4) Рекурсия на дереве глубины O(log n) безопасна, но не забывайте, что при вырожденных приоритетах (все равны) дерево превращается в бамбук.</p><p>5) При удалении/вставке по позиции индексы 0-based: split(root, pos) отделяет pos элементов.</p></div><h2 class="h1">3. Типичные задачи</h2><div class="mbox ex"><div class="mb-h">ЗАДАЧА 1: массив с вставкой в середину и удалением</div><p>Вставка и удаление по позиции за O(log n).</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 2: развернуть подотрезок</div><p>split на три части, флаг rev у средней, склейка. Это классика treap.</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 3: циклический сдвиг отрезка</div><p>Вырезать часть и вставить в другое место.</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 4: множество со статистиками</div><p>Неявный ключ заменяем настоящим (key), split/merge по ключу, получаем аналог ordered_set.</p></div><div class="mbox ex"><div class="mb-h">ПРОВЕРЬ СЕБЯ</div><p class="li">1) Чем декартово дерево отличается от обычного BST?</p><p class="li">2) Как выражаются вставка и удаление через split/merge?</p><p class="li">3) Зачем нужен push и когда он вызывается?</p><p class="li">4) Почему глубина логарифмическая?</p></div>
