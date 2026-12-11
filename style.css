@@ -199,12 +199,13 @@ pre.codeview{background:var(--ed-bg);color:var(--ed-fg);border:1px solid var(--l
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
 .chips button{border-radius:99px;padding:5px 14px;font-size:13px}
 .chips button.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
-.tagrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.tagrow{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+.tagrow .tags{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
 .tag{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:2px 9px;border-radius:99px;background:var(--surface2);color:var(--muted)}
 .tag.t-m{background:color-mix(in srgb,#3b82f6 16%,transparent);color:#3b82f6}
 .tag.t-r{background:color-mix(in srgb,#8b5cf6 16%,transparent);color:#8b5cf6}
 .tag.t-p{background:color-mix(in srgb,#16a34a 16%,transparent);color:var(--ok)}
-.lvl{margin-left:auto;font-size:9px;letter-spacing:1px;color:var(--warn)}
+.lvl{margin-left:auto;flex:none;white-space:nowrap;padding-top:6px;font-size:9px;letter-spacing:1px;color:var(--warn)}
 .lvl i{font-style:normal;color:var(--line)}
 .cc h3{font-size:16px;line-height:1.3}
 

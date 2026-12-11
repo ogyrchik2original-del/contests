@@ -247,7 +247,7 @@ function cardHTML(x){
     const r = results(h), off = r ? Object.values(r.results).reduce((a,y) => a + (+y.score || 0), 0) : null;
     prog = '<div class="progress"><i style="width:' + Math.round(100 * ok / h.problems.length) + '%"></i></div><div class="muted" style="margin-bottom:10px">решено полностью: ' + ok + '/' + h.problems.length + (maxS ? ' · баллы: ' + got + '/' + maxS : '') + ' · посылок: ' + subs(h).length + (off !== null ? ' · итог ' + off : '') + '</div>';
   }
-  return '<div class="card cc"><div class="tagrow">' + (x.tags || []).map(t => '<span class="tag ' + (TAGC[t] || '') + '">' + esc(t) + '</span>').join('') + levelDots(x.level) + '</div>' +
+  return '<div class="card cc"><div class="tagrow"><div class="tags">' + (x.tags || []).map(t => '<span class="tag ' + (TAGC[t] || '') + '">' + esc(t) + '</span>').join('') + '</div>' + levelDots(x.level) + '</div>' +
     '<h3>' + esc(x.title) + '</h3><div class="muted" style="margin-bottom:8px">' + esc(x.desc || '') + '</div>' +
     '<div class="muted" style="margin-bottom:8px;font-size:13px">' + x.problems + ' ' + plural(x.problems, 'задача', 'задачи', 'задач') + (x.duration && x.section !== 'prac' ? ' · ' + (x.duration % 60 ? x.duration + ' мин' : x.duration / 60 + ' ч') : '') + '</div>' + prog +
     '<div class="row">' + (st === 'ok' || (h && x.local) ? '<button class="primary" data-open="' + esc(x.id) + '">Открыть</button>' : '') +
