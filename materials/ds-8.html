@@ -1,30 +1,42 @@
-<p style="text-align:center">Цвета блоков: синий — определения, зелёный — теоремы, оранжевый — «на пальцах», фиолетовый — доказательства, бирюзовый — примеры, серый — код, красный — ловушки. Массивы нумеруются <b>с нуля</b>, как в твоих конспектах.</p><h4 class="h3">Что нужно уметь по теме</h4><p class="li">1) Идея таблицы: ответы на все отрезки длины 2ᵏ.</p><p class="li">2) Запрос за O(1) для идемпотентных операций (min, max, gcd).</p><p class="li">3) Версия для суммы (не идемпотентна): O(log n).</p><p class="li">4) Когда Sparse Table лучше дерева отрезков.</p><h2 class="h1">1. Идея</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ: степени двойки</div><p>Массив не меняется (нет обновлений). Тогда можно заранее посчитать ответ на <b>все</b> отрезки длины 1, 2, 4, 8, … Это n·log n чисел. Любой запрос покроем двумя такими отрезками, даже если они перекроются.</p></div><div class="mbox def"><div class="mb-h">ТАБЛИЦА</div><p>t[k][i] — минимум на отрезке длины 2ᵏ, начиная с i, то есть на [i, i + 2ᵏ − 1]. t[0][i] = a[i]. Переход: <code>t[k][i] = min(t[k−1][i], t[k−1][i + 2^(k−1)])</code>. Построение O(n log n) времени и памяти.</p></div><div class="mbox thm"><div class="mb-h">ЗАПРОС ЗА O(1)</div><p>Для отрезка [l, r] длины len = r − l + 1 возьмём k = ⌊log₂ len⌋. Ответ: <code>min(t[k][l], t[k][r − 2ᵏ + 1])</code>.</p></div><div class="mbox proof"><div class="mb-h">ДОКАЗАТЕЛЬСТВО</div><p>Выбрали k так, что 2ᵏ ≤ len &lt; 2ᵏ⁺¹. Два отрезка длины 2ᵏ — один начинается в l, другой заканчивается в r. Вместе они покрывают [l, r], потому что 2·2ᵏ &gt; len. Они пересекаются, но для минимума повторный учёт элемента ничего не меняет (min(x, x) = x). ∎</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: Sparse Table для минимума</div><pre>struct SparseMin {
-    vector&lt;vector&lt;int&gt;&gt; t; vector&lt;int&gt; lg;
-    SparseMin(vector&lt;int&gt;&amp; a){
-        int n = a.size(), K = 1; while((1 &lt;&lt; K) &lt;= n) K++;
-        t.assign(K, vector&lt;int&gt;(n)); lg.assign(n + 2, 0);
-        for(int i = 2; i &lt;= n + 1; i++) lg[i] = lg[i / 2] + 1;
+<p style="text-align:center">Цвета блоков: синий — определения, зелёный — теоремы, оранжевый — «на пальцах», фиолетовый — доказательства, бирюзовый — примеры, серый — код, красный — ловушки. Массивы нумеруются <b>с нуля</b>, как в твоих конспектах.</p><div class="mbox sum"><div class="mb-h">СУТЬ В ТРЁХ СТРОКАХ</div><p>1) Для каждой позиции i и каждой степени двойки 2^j заранее храним минимум куска длиной 2^j, начинающегося в i.</p><p>2) Запрос [l, r]: берём два куска длины 2^k (k — наибольшая степень двойки ≤ длины), накрывающих отрезок с перекрытием.</p><p>3) Для минимума перекрытие не мешает, поэтому ответ за O(1). Массив не меняется.</p></div><div class="mbox def"><div class="mb-h">КОГДА ПРИМЕНЯТЬ</div><p>Много запросов «минимум/максимум/НОД на отрезке», а сам массив не меняется. Для суммы перекрытие мешает — берите префиксные суммы.</p></div><div class="mbox walk"><div class="mb-h">РАЗБОР НА ПРИМЕРЕ: минимум на [1, 6]</div><p>a = [5, 2, 4, 7, 6, 3, 1, 8]. Строка таблицы с len=2^j: ячейка i — минимум из a[i..i+2^j−1].</p><table class="mtbl"><tr><th></th><th>i=0</th><th>i=1</th><th>i=2</th><th>i=3</th><th>i=4</th><th>i=5</th><th>i=6</th><th>i=7</th></tr><tr><td>len=1</td><td>5</td><td>2</td><td>4</td><td>7</td><td>6</td><td>3</td><td>1</td><td>8</td></tr><tr><td>len=2</td><td>2</td><td>2</td><td>4</td><td>6</td><td>3</td><td>1</td><td>1</td><td></td></tr><tr><td>len=4</td><td>2</td><td>2</td><td>3</td><td>1</td><td>1</td><td></td><td></td><td></td></tr><tr><td>len=8</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></table><p>Запрос [1, 6]: длина 6, наибольшая степень двойки ≤ 6 — это 4 (k = 2). Берём два куска длины 4: начинающийся в 1 (это a[1..4], значение 2) и заканчивающийся в 6 (начало в 3, это a[3..6], значение 1). Они перекрываются на a[3..4], но для минимума это не страшно: ответ min(2, 1) = <b>1</b>. Проверка: min(2,4,7,6,3,1) = 1 ✓.</p></div><h4 class="h3">Что нужно уметь по теме</h4><p class="li">1) Идея таблицы: ответы на все отрезки длины 2ᵏ.</p><p class="li">2) Запрос за O(1) для идемпотентных операций (min, max, gcd).</p><p class="li">3) Версия для суммы (не идемпотентна): O(log n).</p><p class="li">4) Когда Sparse Table лучше дерева отрезков.</p><h2 class="h1">1. Идея</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ: степени двойки</div><p>Массив не меняется (нет обновлений). Тогда можно заранее посчитать ответ на <b>все</b> отрезки длины 1, 2, 4, 8, … Это n·log n чисел. Любой запрос покроем двумя такими отрезками, даже если они перекроются.</p></div><div class="mbox def"><div class="mb-h">ТАБЛИЦА</div><p>t[k][i] — минимум на отрезке длины 2ᵏ, начиная с i, то есть на [i, i + 2ᵏ − 1]. t[0][i] = a[i]. Переход: <code>t[k][i] = min(t[k−1][i], t[k−1][i + 2^(k−1)])</code>. Построение O(n log n) времени и памяти.</p></div><div class="mbox thm"><div class="mb-h">ЗАПРОС ЗА O(1)</div><p>Для отрезка [l, r] длины len = r − l + 1 возьмём k = ⌊log₂ len⌋. Ответ: <code>min(t[k][l], t[k][r − 2ᵏ + 1])</code>.</p></div><div class="mbox proof"><div class="mb-h">ДОКАЗАТЕЛЬСТВО</div><p>Выбрали k так, что 2ᵏ ≤ len &lt; 2ᵏ⁺¹. Два отрезка длины 2ᵏ — один начинается в l, другой заканчивается в r. Вместе они покрывают [l, r], потому что 2·2ᵏ &gt; len. Они пересекаются, но для минимума повторный учёт элемента ничего не меняет (min(x, x) = x). ∎</p></div><div class="mbox plain"><div class="mb-h">ТО ЖЕ САМОЕ ПРОСТЫМИ СЛОВАМИ</div><p>Возьми отрезок длины 6. Два куска длины 4 — один от левого края, другой от правого — вместе покрывают всё и чуть перекрываются посередине. Для минимума двойной учёт одних и тех же чисел ничего не портит: меньшее из них всё равно одно.</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: Sparse Table для минимума</div><pre>struct SparseMin {
+    vector&lt;vector&lt;int&gt;&gt; t;
+    vector&lt;int&gt; lg;
+    SparseMin(vector&lt;int&gt;&amp; a) {
+        int n = a.size(), K = 1;
+        while ((1 &lt;&lt; K) &lt;= n)
+            K++;
+        t.assign(K, vector&lt;int&gt;(n));
+        lg.assign(n + 2, 0);
+        for (int i = 2; i &lt;= n + 1; i++)
+            lg[i] = lg[i / 2] + 1;
         t[0] = a;
-        for(int k = 1; k &lt; K; k++)
-            for(int i = 0; i + (1 &lt;&lt; k) &lt;= n; i++)
-                t[k][i] = min(t[k-1][i], t[k-1][i + (1 &lt;&lt; (k-1))]);
+        for (int k = 1; k &lt; K; k++)
+            for (int i = 0; i + (1 &lt;&lt; k) &lt;= n; i++)
+                t[k][i] = min(t[k - 1][i], t[k - 1][i + (1 &lt;&lt; (k - 1))]);
     }
-    int get(int l, int r){                               // минимум на [l, r], два перекрывающихся куска
+    int get(int l, int r) {  // минимум на [l, r], два перекрывающихся куска
         int k = lg[r - l + 1];
         return min(t[k][l], t[k][r - (1 &lt;&lt; k) + 1]);
     }
 };</pre><p>Таблица логарифмов lg[] заранее: <code>lg[i] = lg[i / 2] + 1</code>, чтобы не вызывать <code>log2</code> на каждом запросе (медленно и неточно).</p></div><div class="mbox def"><div class="mb-h">ИДЕМПОТЕНТНЫЕ ОПЕРАЦИИ</div><p>Операция ⊕ идемпотентна, если a ⊕ a = a. Подходят: min, max, НОД, побитовое И, ИЛИ. Не подходят: сумма, xor, произведение (двойной учёт даёт неверный результат).</p></div><h2 class="h1">2. Сумма: версия без перекрытия</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ</div><p>Для суммы перекрытие запрещено. Разложим длину запроса на степени двойки (как двоичную запись) и пройдём кусками по убыванию k. Это O(log n) на запрос. Но для суммы проще префиксные суммы (O(1)); эта версия нужна как пример для других не идемпотентных операций, где обратной операции нет. Для них лучше disjoint sparse table (следующая тема).</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: Sparse Table для суммы</div><pre>struct SparseSum {
     vector&lt;vector&lt;long long&gt;&gt; t;
-    SparseSum(vector&lt;long long&gt;&amp; a){
-        int n = a.size(), K = 1; while((1 &lt;&lt; K) &lt;= n) K++;
-        t.assign(K, vector&lt;long long&gt;(n, 0)); t[0] = a;
-        for(int k = 1; k &lt; K; k++)
-            for(int i = 0; i + (1 &lt;&lt; k) &lt;= n; i++) t[k][i] = t[k-1][i] + t[k-1][i + (1 &lt;&lt; (k-1))];
+    SparseSum(vector&lt;long long&gt;&amp; a) {
+        int n = a.size(), K = 1;
+        while ((1 &lt;&lt; K) &lt;= n)
+            K++;
+        t.assign(K, vector&lt;long long&gt;(n, 0));
+        t[0] = a;
+        for (int k = 1; k &lt; K; k++)
+            for (int i = 0; i + (1 &lt;&lt; k) &lt;= n; i++)
+                t[k][i] = t[k - 1][i] + t[k - 1][i + (1 &lt;&lt; (k - 1))];
     }
-    long long get(int l, int r){                         // куски не перекрываются
+    long long get(int l, int r) {  // куски не перекрываются
         long long s = 0;
-        for(int k = t.size() - 1; k &gt;= 0; k--)
-            if(l + (1 &lt;&lt; k) - 1 &lt;= r){ s += t[k][l]; l += 1 &lt;&lt; k; }
+        for (int k = t.size() - 1; k &gt;= 0; k--)
+            if (l + (1 &lt;&lt; k) - 1 &lt;= r) {
+                s += t[k][l];
+                l += 1 &lt;&lt; k;
+            }
         return s;
     }
 };</pre></div><h2 class="h1">3. Сравнение</h2><table class="mtbl"><thead><tr><th></th><th>Sparse Table</th><th>Дерево отрезков</th><th>Фенвик</th></tr></thead><tbody><tr><td>Обновления</td><td>нет</td><td>да</td><td>да (обратимые)</td></tr><tr><td>Предподсчёт</td><td>O(n log n)</td><td>O(n)</td><td>O(n)</td></tr><tr><td>Запрос min/max</td><td>O(1)</td><td>O(log n)</td><td>нет</td></tr><tr><td>Память</td><td>O(n log n)</td><td>O(n)</td><td>O(n)</td></tr></tbody></table><div class="mbox trap"><div class="mb-h">ЧАСТЫЕ ОШИБКИ</div><p>1) Применили к сумме/xor с перекрытием.</p><p>2) Память: n = 10⁶ даёт 20·10⁶ элементов — смотрите лимит.</p><p>3) Уровней меньше или больше нужного: цикл по k условием <code>i + 2ᵏ ≤ n</code>.</p><p>4) <code>log2</code> с плавающей запятой на границах степеней двойки.</p><p>5) Массив меняется, а таблица не пересчитывается.</p></div><h2 class="h1">4. Типичные задачи</h2><div class="mbox ex"><div class="mb-h">ЗАДАЧА 1: RMQ — минимум на отрезке без обновлений</div><p>Классика, Sparse Table идеально.</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 2: LCA через Эйлеров обход</div><p>LCA = вершина минимальной глубины на отрезке обхода, а RMQ делаем Sparse Table: запрос O(1).</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 3: НОД на отрезке</div><p>Идемпотентен, поэтому O(1) запрос.</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 4: два указателя + проверка «max − min ≤ K»</div><p>Максимум и минимум окна за O(1).</p></div><div class="mbox ex"><div class="mb-h">ПРОВЕРЬ СЕБЯ</div><p class="li">1) Почему при перекрытии минимум не ломается, а сумма ломается?</p><p class="li">2) Как вычислить k для запроса без log2?</p><p class="li">3) Какая память нужна и можно ли её уменьшить?</p><p class="li">4) Когда Sparse Table лучше дерева отрезков?</p></div>

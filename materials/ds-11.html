@@ -1,35 +1,59 @@
-<p style="text-align:center">Цвета блоков: синий — определения, зелёный — теоремы, оранжевый — «на пальцах», фиолетовый — доказательства, бирюзовый — примеры, серый — код, красный — ловушки. Массивы нумеруются <b>с нуля</b>, как в твоих конспектах.</p><h4 class="h3">Что нужно уметь по теме</h4><p class="li">1) Идея сканирующей прямой (sweep line): события и порядок обработки.</p><p class="li">2) Дерево отрезков с «покрытием» без проталкивания.</p><p class="li">3) Площадь объединения прямоугольников.</p><p class="li">4) Сжатие координат в таких задачах.</p><h2 class="h1">1. Сканирующая прямая</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ: прямая ползёт сверху вниз</div><p>Представь вертикальную линию (или горизонтальную), которая движется по плоскости. Нас интересует состояние «что она сейчас пересекает». Оно меняется только в <b>особых точках</b> (события): когда линия входит в фигуру или выходит из неё. Сортируем события и обрабатываем по порядку, между событиями ничего не меняется.</p></div><div class="mbox def"><div class="mb-h">СОБЫТИЯ ДЛЯ ПРЯМОУГОЛЬНИКА</div><p>Для прямоугольника (x1, y1)–(x2, y2) горизонтальная прямая движется вверх по y. В y1 прямоугольник «открывается»: отрезок [x1, x2] становится покрытым (+1). В y2 — «закрывается» (−1).</p></div><h2 class="h1">2. Площадь объединения прямоугольников</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ</div><p>Между двумя соседними событиями с y-координатами y_a и y_b набор открытых прямоугольников не меняется. Если известна длина по x, которая сейчас покрыта (хотя бы одним прямоугольником), то площадь полосы = (покрытая длина) × (y_b − y_a). Остаётся поддерживать покрытую длину при операциях «+1 / −1 на отрезке по x».</p></div><div class="mbox def"><div class="mb-h">ДЕРЕВО ПОКРЫТИЯ</div><p>Сжимаем x-координаты. Листья — элементарные отрезки между соседними сжатыми x. В вершине храним: <code>cover[v]</code> — сколько прямоугольников полностью покрывают отрезок вершины (учитывая только операции, остановившиеся в этой вершине), и <code>len[v]</code> — покрытая длина внутри отрезка вершины.</p><p>Пересчёт len[v]: если cover[v] &gt; 0 — всё покрыто, len = длина отрезка вершины; иначе len[v] = len[левого] + len[правого] (для листа 0).</p></div><div class="mbox thm"><div class="mb-h">ВАЖНЫЙ ФАКТ: проталкивать не нужно</div><p>Операция «−1» применяется точно к тому же набору вершин, что была «+1» (одинаковый отрезок разбивается одинаково). Поэтому cover[v] всегда ≥ 0, и мы не обязаны передавать его детям: достаточно, что len[v] считается с учётом cover[v].</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: площадь объединения</div><pre>struct AreaTree {
-    int n; vector&lt;int&gt; cover; vector&lt;long long&gt; len; vector&lt;long long&gt; xs;    // xs - сжатые x
-    AreaTree(vector&lt;long long&gt;&amp; coords) : xs(coords){
-        n = xs.size() - 1;                                // n элементарных отрезков [xs[i], xs[i+1]]
-        cover.assign(4 * n, 0); len.assign(4 * n, 0);
+<p style="text-align:center">Цвета блоков: синий — определения, зелёный — теоремы, оранжевый — «на пальцах», фиолетовый — доказательства, бирюзовый — примеры, серый — код, красный — ловушки. Массивы нумеруются <b>с нуля</b>, как в твоих конспектах.</p><div class="mbox sum"><div class="mb-h">СУТЬ В ТРЁХ СТРОКАХ</div><p>1) Пускаем «прямую» снизу вверх: она останавливается только в особых точках — когда прямоугольник начинается или заканчивается.</p><p>2) Между двумя соседними остановками набор открытых прямоугольников не меняется — считаем площадь полосы = (покрытая длина) × (высота полосы).</p><p>3) Покрытую длину по x поддерживает дерево отрезков на сжатых координатах.</p></div><div class="mbox def"><div class="mb-h">КОГДА ПРИМЕНЯТЬ</div><p>Площадь объединения прямоугольников, максимальное пересечение отрезков, ближайшая пара точек, «сколько точек в прямоугольнике» (оффлайн).</p></div><div class="mbox walk"><div class="mb-h">РАЗБОР НА ПРИМЕРЕ: два прямоугольника</div><p>Синий (0,0)–(4,3) и красный (2,1)–(6,5). Горизонтальные пунктиры — события: y = 0, 1, 3, 5.</p><svg class="fig" viewBox="0 0 330 222" width="330" role="img"><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="40" y="208">0</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="74" y="208">1</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="108" y="208">2</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="142" y="208">3</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="176" y="208">4</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="210" y="208">5</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="244" y="208">6</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="22" y="190">0</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="22" y="156">1</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="22" y="122">2</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="22" y="88">3</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="22" y="54">4</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="22" y="20">5</text><rect style="fill:#bfdbfe;stroke:#3b82f6;stroke-width:2;fill-opacity:.7" x="40" y="88" width="136" height="102"/><rect style="fill:#fecaca;stroke:#ef4444;stroke-width:2;fill-opacity:.7" x="108" y="20" width="136" height="136"/><line style="stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4;fill:none" x1="34" y1="190" x2="250" y2="190"/><line style="stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4;fill:none" x1="34" y1="156" x2="250" y2="156"/><line style="stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4;fill:none" x1="34" y1="88" x2="250" y2="88"/><line style="stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4;fill:none" x1="34" y1="20" x2="250" y2="20"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--fg);font-size:11px" x="142" y="122">пересечение</text></svg><table class="mtbl"><tr><th>полоса по y</th><th>что открыто</th><th>покрытая длина по x</th><th>площадь полосы</th></tr><tr><td>0 … 1</td><td>синий</td><td>[0,4] → 4</td><td>1 · 4 = 4</td></tr><tr><td>1 … 3</td><td>синий + красный</td><td>[0,6] → 6</td><td>2 · 6 = 12</td></tr><tr><td>3 … 5</td><td>красный</td><td>[2,6] → 4</td><td>2 · 4 = 8</td></tr></table><p>Всего 4 + 12 + 8 = <b>24</b>. Проверка: 12 + 16 − 4 (пересечение 2 × 2) = 24 ✓.</p></div><h4 class="h3">Что нужно уметь по теме</h4><p class="li">1) Идея сканирующей прямой (sweep line): события и порядок обработки.</p><p class="li">2) Дерево отрезков с «покрытием» без проталкивания.</p><p class="li">3) Площадь объединения прямоугольников.</p><p class="li">4) Сжатие координат в таких задачах.</p><h2 class="h1">1. Сканирующая прямая</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ: прямая ползёт сверху вниз</div><p>Представь вертикальную линию (или горизонтальную), которая движется по плоскости. Нас интересует состояние «что она сейчас пересекает». Оно меняется только в <b>особых точках</b> (события): когда линия входит в фигуру или выходит из неё. Сортируем события и обрабатываем по порядку, между событиями ничего не меняется.</p></div><div class="mbox def"><div class="mb-h">СОБЫТИЯ ДЛЯ ПРЯМОУГОЛЬНИКА</div><p>Для прямоугольника (x1, y1)–(x2, y2) горизонтальная прямая движется вверх по y. В y1 прямоугольник «открывается»: отрезок [x1, x2] становится покрытым (+1). В y2 — «закрывается» (−1).</p></div><h2 class="h1">2. Площадь объединения прямоугольников</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ</div><p>Между двумя соседними событиями с y-координатами y_a и y_b набор открытых прямоугольников не меняется. Если известна длина по x, которая сейчас покрыта (хотя бы одним прямоугольником), то площадь полосы = (покрытая длина) × (y_b − y_a). Остаётся поддерживать покрытую длину при операциях «+1 / −1 на отрезке по x».</p></div><div class="mbox def"><div class="mb-h">ДЕРЕВО ПОКРЫТИЯ</div><p>Сжимаем x-координаты. Листья — элементарные отрезки между соседними сжатыми x. В вершине храним: <code>cover[v]</code> — сколько прямоугольников полностью покрывают отрезок вершины (учитывая только операции, остановившиеся в этой вершине), и <code>len[v]</code> — покрытая длина внутри отрезка вершины.</p><p>Пересчёт len[v]: если cover[v] &gt; 0 — всё покрыто, len = длина отрезка вершины; иначе len[v] = len[левого] + len[правого] (для листа 0).</p></div><div class="mbox thm"><div class="mb-h">ВАЖНЫЙ ФАКТ: проталкивать не нужно</div><p>Операция «−1» применяется точно к тому же набору вершин, что была «+1» (одинаковый отрезок разбивается одинаково). Поэтому cover[v] всегда ≥ 0, и мы не обязаны передавать его детям: достаточно, что len[v] считается с учётом cover[v].</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: площадь объединения</div><pre>struct AreaTree {
+    int n;
+    vector&lt;int&gt; cover;
+    vector&lt;long long&gt; len;
+    vector&lt;long long&gt; xs;  // xs - сжатые x
+    AreaTree(vector&lt;long long&gt;&amp; coords) : xs(coords) {
+        n = xs.size() - 1;  // n элементарных отрезков [xs[i], xs[i+1]]
+        cover.assign(4 * n, 0);
+        len.assign(4 * n, 0);
     }
-    void upd(int v, int L, int R, int l, int r, int d){   // отрезки с номерами l..r получают +d к покрытию
-        if(r &lt; L || R &lt; l) return;
-        if(l &lt;= L &amp;&amp; R &lt;= r) cover[v] += d;
-        else { upd(2 * v, L, (L + R) / 2, l, r, d); upd(2 * v + 1, (L + R) / 2 + 1, R, l, r, d); }
-        if(cover[v] &gt; 0) len[v] = xs[R + 1] - xs[L];      // вершина целиком покрыта
-        else if(L == R) len[v] = 0;
-        else len[v] = len[2 * v] + len[2 * v + 1];
+    void upd(int v, int L, int R, int l, int r,
+             int d) {  // отрезки с номерами l..r получают +d к покрытию
+        if (r &lt; L || R &lt; l)
+            return;
+        if (l &lt;= L &amp;&amp; R &lt;= r)
+            cover[v] += d;
+        else {
+            upd(2 * v, L, (L + R) / 2, l, r, d);
+            upd(2 * v + 1, (L + R) / 2 + 1, R, l, r, d);
+        }
+        if (cover[v] &gt; 0)
+            len[v] = xs[R + 1] - xs[L];  // вершина целиком покрыта
+        else if (L == R)
+            len[v] = 0;
+        else
+            len[v] = len[2 * v] + len[2 * v + 1];
     }
 };
-long long unionArea(vector&lt;array&lt;long long,4&gt;&gt;&amp; rects){    // (x1, y1, x2, y2), x1&lt;x2, y1&lt;y2
+long long
+unionArea(vector&lt;array&lt;long long, 4&gt;&gt;&amp; rects) {  // (x1, y1, x2, y2), x1&lt;x2, y1&lt;y2
     vector&lt;long long&gt; xs;
-    for(auto&amp; r : rects){ xs.push_back(r[0]); xs.push_back(r[2]); }
-    sort(xs.begin(), xs.end()); xs.erase(unique(xs.begin(), xs.end()), xs.end());
-    if(xs.size() &lt; 2) return 0;
-    struct Ev { long long y; int l, r, d; };
-    vector&lt;Ev&gt; ev;
-    for(auto&amp; r : rects){
-        int l = lower_bound(xs.begin(), xs.end(), r[0]) - xs.begin();
-        int rr = lower_bound(xs.begin(), xs.end(), r[2]) - xs.begin() - 1;    // последний элементарный отрезок
-        ev.push_back({r[1], l, rr, +1}); ev.push_back({r[3], l, rr, -1});
+    for (auto&amp; r : rects) {
+        xs.push_back(r[0]);
+        xs.push_back(r[2]);
     }
-    sort(ev.begin(), ev.end(), [](const Ev&amp; a, const Ev&amp; b){ return a.y &lt; b.y; });
+    sort(xs.begin(), xs.end());
+    xs.erase(unique(xs.begin(), xs.end()), xs.end());
+    if (xs.size() &lt; 2)
+        return 0;
+    struct Ev {
+        long long y;
+        int l, r, d;
+    };
+    vector&lt;Ev&gt; ev;
+    for (auto&amp; r : rects) {
+        int l = lower_bound(xs.begin(), xs.end(), r[0]) - xs.begin();
+        int rr = lower_bound(xs.begin(), xs.end(), r[2]) - xs.begin() -
+                 1;  // последний элементарный отрезок
+        ev.push_back({r[1], l, rr, +1});
+        ev.push_back({r[3], l, rr, -1});
+    }
+    sort(ev.begin(), ev.end(), [](const Ev&amp; a, const Ev&amp; b) { return a.y &lt; b.y; });
     AreaTree T(xs);
     long long area = 0, prevY = ev[0].y;
-    for(auto&amp; e : ev){
-        area += T.len[1] * (e.y - prevY);                 // полоса между событиями
+    for (auto&amp; e : ev) {
+        area += T.len[1] * (e.y - prevY);  // полоса между событиями
         prevY = e.y;
         T.upd(1, 0, T.n - 1, e.l, e.r, e.d);
     }

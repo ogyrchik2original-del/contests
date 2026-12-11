@@ -1,53 +1,83 @@
-<p style="text-align:center">Цвета блоков: синий — определения, зелёный — теоремы, оранжевый — «на пальцах», фиолетовый — доказательства, бирюзовый — примеры, серый — код, красный — ловушки. Массивы нумеруются <b>с нуля</b>, как в твоих конспектах.</p><h4 class="h3">Что нужно уметь по теме</h4><p class="li">1) Что делает СНМ (DSU) и две операции.</p><p class="li">2) Оптимизации: сжатие путей и объединение по размеру; оценки.</p><p class="li">3) СНМ с откатом (когда нельзя сжимать пути).</p><p class="li">4) СНМ с разностями («x − y = w»).</p><p class="li">5) Типичные задачи.</p><h2 class="h1">1. Идея</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ: группы друзей</div><p>Есть n человек, сначала каждый сам по себе. Операции: «объединить две группы» и «узнать, в одной ли группе a и b». Каждую группу представляет один «главный» — корень. У каждого человека хранится ссылка на того, кто ближе к главному. Чтобы найти главного, идём по ссылкам до корня.</p></div><div class="mbox def"><div class="mb-h">ОПЕРАЦИИ</div><p><code>find(x)</code> — корень группы x. <code>unite(a, b)</code> — найти корни и подвесить один к другому. Если корни совпали — они уже в одной группе.</p></div><div class="mbox code"><div class="mb-h">СТРУКТУРА: СНМ (сжатие путей + по размеру)</div><pre>struct DSU {
+<p style="text-align:center">Цвета блоков: синий — определения, зелёный — теоремы, оранжевый — «на пальцах», фиолетовый — доказательства, бирюзовый — примеры, серый — код, красный — ловушки. Массивы нумеруются <b>с нуля</b>, как в твоих конспектах.</p><div class="mbox sum"><div class="mb-h">СУТЬ В ТРЁХ СТРОКАХ</div><p>1) Храним «группы» людей как деревья: у каждого есть родитель, у главного родитель — он сам.</p><p>2) find(x) идёт вверх до главного; unite подвешивает главного одной группы под главного другой.</p><p>3) Два приёма — подвешивать меньшее к большему и сжимать путь — делают операции почти O(1).</p></div><div class="mbox def"><div class="mb-h">КОГДА ПРИМЕНЯТЬ</div><p>Нужно объединять множества и спрашивать «в одной ли группе»: компоненты связности, алгоритм Краскала, «слияние» по запросам.</p></div><div class="mbox walk"><div class="mb-h">РАЗБОР НА ПРИМЕРЕ: шесть человек, четыре объединения</div><p>Сначала каждый сам себе группа: p = [1, 2, 3, 4, 5, 6] (родитель — он сам). Выполняем объединения. Всегда подвешиваем группу <b>меньшего размера</b> под главного большей (при равенстве — второго под первого).</p><table class="mtbl"><tr><th>операция</th><th>главный</th><th>p[1..6] после</th></tr><tr><td>старт</td><td>—</td><td>[1, 2, 3, 4, 5, 6]</td></tr><tr><td>unite(1,2)</td><td>корень 1</td><td>[1, 1, 3, 4, 5, 6]</td></tr><tr><td>unite(3,4)</td><td>корень 3</td><td>[1, 1, 3, 3, 5, 6]</td></tr><tr><td>unite(2,4)</td><td>корень 1</td><td>[1, 1, 1, 3, 5, 6]</td></tr><tr><td>unite(5,6)</td><td>корень 5</td><td>[1, 1, 1, 3, 5, 5]</td></tr></table><svg class="fig" viewBox="0 0 380 150" width="380" role="img"><line style="stroke:var(--muted);stroke-width:1.8" x1="47.878385971583356" y1="91.61709939963885" x2="61.72769472983748" y2="59.30204563037921"/><polygon style="fill:var(--muted)" points="61.72769472983748,59.30204563037921 62.38422689413609,70.46309242345562 53.192776593955514,66.52389943766396"/><line style="stroke:var(--muted);stroke-width:1.8" x1="170.0" y1="40.0" x2="91.0" y2="40.0"/><polygon style="fill:var(--muted)" points="91.0,40.0 101.0,35.0 101.0,45.0"/><line style="stroke:var(--muted);stroke-width:1.8" x1="190.0" y1="90.0" x2="190.0" y2="61.0"/><polygon style="fill:var(--muted)" points="190.0,61.0 195.0,71.0 185.0,71.0"/><line style="stroke:var(--muted);stroke-width:1.8" x1="310.0" y1="90.0" x2="310.0" y2="61.0"/><polygon style="fill:var(--muted)" points="310.0,61.0 315.0,71.0 305.0,71.0"/><circle style="fill:#fde68a;stroke:#f59e0b;stroke-width:2" cx="70" cy="40" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="70" y="40">1</text><circle style="fill:var(--surface2);stroke:var(--line);stroke-width:1.5" cx="40" cy="110" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="40" y="110">2</text><circle style="fill:var(--surface2);stroke:var(--line);stroke-width:1.5" cx="190" cy="40" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="190" y="40">3</text><circle style="fill:var(--surface2);stroke:var(--line);stroke-width:1.5" cx="190" cy="110" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="190" y="110">4</text><circle style="fill:#fde68a;stroke:#f59e0b;stroke-width:2" cx="310" cy="40" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="310" y="40">5</text><circle style="fill:var(--surface2);stroke:var(--line);stroke-width:1.5" cx="310" cy="110" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="310" y="110">6</text></svg><p>Жёлтые кружки — главные (корни), стрелка идёт к родителю. Группы: {1, 2, 3, 4} с главным 1 и {5, 6} с главным 5. find(4): 4 → 3 → 1, это корень — значит 4 и 2 в одной группе, а 4 и 6 — в разных (find(6) = 5).</p></div><h4 class="h3">Что нужно уметь по теме</h4><p class="li">1) Что делает СНМ (DSU) и две операции.</p><p class="li">2) Оптимизации: сжатие путей и объединение по размеру; оценки.</p><p class="li">3) СНМ с откатом (когда нельзя сжимать пути).</p><p class="li">4) СНМ с разностями («x − y = w»).</p><p class="li">5) Типичные задачи.</p><h2 class="h1">1. Идея</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ: группы друзей</div><p>Есть n человек, сначала каждый сам по себе. Операции: «объединить две группы» и «узнать, в одной ли группе a и b». Каждую группу представляет один «главный» — корень. У каждого человека хранится ссылка на того, кто ближе к главному. Чтобы найти главного, идём по ссылкам до корня.</p></div><div class="mbox def"><div class="mb-h">ОПЕРАЦИИ</div><p><code>find(x)</code> — корень группы x. <code>unite(a, b)</code> — найти корни и подвесить один к другому. Если корни совпали — они уже в одной группе.</p></div><div class="mbox code"><div class="mb-h">СТРУКТУРА: СНМ (сжатие путей + по размеру)</div><pre>struct DSU {
     vector&lt;int&gt; p, sz;
-    DSU(int n) : p(n+1), sz(n+1, 1) { iota(p.begin(), p.end(), 0); }
-    int find(int x){ return p[x] == x ? x : p[x] = find(p[x]); }
-    bool unite(int a, int b){
-        a = find(a); b = find(b);
-        if(a == b) return false;
-        if(sz[a] &lt; sz[b]) swap(a, b);
-        p[b] = a; sz[a] += sz[b];
+    DSU(int n) : p(n + 1), sz(n + 1, 1) {
+        iota(p.begin(), p.end(), 0);
+    }
+    int find(int x) {
+        return p[x] == x ? x : p[x] = find(p[x]);
+    }
+    bool unite(int a, int b) {
+        a = find(a);
+        b = find(b);
+        if (a == b)
+            return false;
+        if (sz[a] &lt; sz[b])
+            swap(a, b);
+        p[b] = a;
+        sz[a] += sz[b];
         return true;
     }
-};</pre></div><h2 class="h1">2. Оптимизации и оценки</h2><div class="mbox thm"><div class="mb-h">ТЕОРЕМА 1 (объединение по размеру)</div><p>Если подвешивать меньшее дерево к большему, то глубина любого дерева не больше log₂ n, и find работает за O(log n).</p></div><div class="mbox proof"><div class="mb-h">ДОКАЗАТЕЛЬСТВО</div><p>Вершина x при каждом увеличении её глубины оказывается в дереве, которое подвешивается к <b>не меньшему</b>. Значит, размер дерева, содержащего x, при этом хотя бы удваивается. Больше n он стать не может, поэтому увеличений глубины не больше log₂ n. ∎</p></div><div class="mbox thm"><div class="mb-h">ТЕОРЕМА 2 (сжатие путей)</div><p>Со сжатием путей (и с объединением по размеру) m операций на n элементах работают за O(m · α(n)), где α — обратная функция Аккермана (не больше 4 для любых реальных n). На практике — «почти O(1)».</p></div><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ: сжатие путей</div><p>Когда <code>find</code> проходит путь от x к корню, он по дороге перевешивает всех на корень напрямую. Следующий find по этим вершинам — сразу один шаг. Доказательство теоремы 2 сложное (его на зачётах для школьников не требуют); достаточно знать оценку и уметь объяснить идею.</p></div><h2 class="h1">3. СНМ с откатом</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ</div><p>Иногда нужно «отменить последнее объединение» (например, при обходе дерева или оффлайн-задачах с временем жизни рёбер). Сжатие путей делает много перевешиваний, которые трудно откатить. Поэтому берём <b>только объединение по размеру</b> (без сжатия), find остаётся O(log n), а откат — O(1): запоминаем, кого куда подвесили.</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: СНМ с откатом</div><pre>struct RollbackDSU {
+};</pre></div><h2 class="h1">2. Оптимизации и оценки</h2><div class="mbox thm"><div class="mb-h">ТЕОРЕМА 1 (объединение по размеру)</div><p>Если подвешивать меньшее дерево к большему, то глубина любого дерева не больше log₂ n, и find работает за O(log n).</p></div><div class="mbox proof"><div class="mb-h">ДОКАЗАТЕЛЬСТВО</div><p>Вершина x при каждом увеличении её глубины оказывается в дереве, которое подвешивается к <b>не меньшему</b>. Значит, размер дерева, содержащего x, при этом хотя бы удваивается. Больше n он стать не может, поэтому увеличений глубины не больше log₂ n. ∎</p></div><div class="mbox plain"><div class="mb-h">ТО ЖЕ САМОЕ ПРОСТЫМИ СЛОВАМИ</div><p>Когда элемент оказывается глубже на один шаг, его группа вливается в группу минимум вдвое больше. Размер его группы удваивается при каждом углублении, а больше n она быть не может — значит углубиться можно не больше log₂ n раз. Поэтому деревья невысокие и find быстрый.</p></div><div class="mbox thm"><div class="mb-h">ТЕОРЕМА 2 (сжатие путей)</div><p>Со сжатием путей (и с объединением по размеру) m операций на n элементах работают за O(m · α(n)), где α — обратная функция Аккермана (не больше 4 для любых реальных n). На практике — «почти O(1)».</p></div><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ: сжатие путей</div><p>Когда <code>find</code> проходит путь от x к корню, он по дороге перевешивает всех на корень напрямую. Следующий find по этим вершинам — сразу один шаг. Доказательство теоремы 2 сложное (его на зачётах для школьников не требуют); достаточно знать оценку и уметь объяснить идею.</p></div><h2 class="h1">3. СНМ с откатом</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ</div><p>Иногда нужно «отменить последнее объединение» (например, при обходе дерева или оффлайн-задачах с временем жизни рёбер). Сжатие путей делает много перевешиваний, которые трудно откатить. Поэтому берём <b>только объединение по размеру</b> (без сжатия), find остаётся O(log n), а откат — O(1): запоминаем, кого куда подвесили.</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: СНМ с откатом</div><pre>struct RollbackDSU {
     vector&lt;int&gt; p, sz;
-    vector&lt;pair&lt;int,int&gt;&gt; hist;                          // (кого подвесили, к кому)
-    RollbackDSU(int n) : p(n), sz(n, 1) { iota(p.begin(), p.end(), 0); }
-    int find(int x){ while(p[x] != x) x = p[x]; return x; }      // без сжатия путей!
-    bool unite(int a, int b){
-        a = find(a); b = find(b);
-        if(a == b){ hist.push_back({-1, -1}); return false; }
-        if(sz[a] &lt; sz[b]) swap(a, b);
-        p[b] = a; sz[a] += sz[b];
+    vector&lt;pair&lt;int, int&gt;&gt; hist;  // (кого подвесили, к кому)
+    RollbackDSU(int n) : p(n), sz(n, 1) {
+        iota(p.begin(), p.end(), 0);
+    }
+    int find(int x) {
+        while (p[x] != x)
+            x = p[x];
+        return x;
+    }  // без сжатия путей!
+    bool unite(int a, int b) {
+        a = find(a);
+        b = find(b);
+        if (a == b) {
+            hist.push_back({-1, -1});
+            return false;
+        }
+        if (sz[a] &lt; sz[b])
+            swap(a, b);
+        p[b] = a;
+        sz[a] += sz[b];
         hist.push_back({b, a});
         return true;
     }
-    void rollback(){                                     // отменить последний unite
-        auto [b, a] = hist.back(); hist.pop_back();
-        if(b == -1) return;
-        p[b] = b; sz[a] -= sz[b];
+    void rollback() {  // отменить последний unite
+        auto [b, a] = hist.back();
+        hist.pop_back();
+        if (b == -1)
+            return;
+        p[b] = b;
+        sz[a] -= sz[b];
     }
-};</pre><p>В истории хранится и «пустое» объединение (когда корни совпали), чтобы число <code>rollback</code> совпадало с числом <code>unite</code>.</p></div><h2 class="h1">4. СНМ с разностями</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ: расстояние до главного</div><p>В каждой вершине храним не только ссылку на родителя, но и <b>на сколько значение вершины отличается от значения родителя</b>. Тогда разность значений любых двух вершин одной группы — это разность их расстояний до корня. Сжатие путей аккуратно суммирует эти числа.</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: СНМ с разностями</div><pre>// diff[v] = (значение v) - (значение p[v]); задачи вида &quot;x_a - x_b = w&quot;
+};</pre><p>В истории хранится и «пустое» объединение (когда корни совпали), чтобы число <code>rollback</code> совпадало с числом <code>unite</code>.</p></div><h2 class="h1">4. СНМ с разностями</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ: расстояние до главного</div><p>В каждой вершине храним не только ссылку на родителя, но и <b>на сколько значение вершины отличается от значения родителя</b>. Тогда разность значений любых двух вершин одной группы — это разность их расстояний до корня. Сжатие путей аккуратно суммирует эти числа.</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ: СНМ с разностями</div><pre>// diff[v] = (значение v) - (значение p[v]); задачи вида "x_a - x_b = w"
 struct WeightedDSU {
-    vector&lt;int&gt; p; vector&lt;long long&gt; diff;
-    WeightedDSU(int n) : p(n), diff(n, 0) { iota(p.begin(), p.end(), 0); }
-    int find(int x){
-        if(p[x] == x) return x;
+    vector&lt;int&gt; p;
+    vector&lt;long long&gt; diff;
+    WeightedDSU(int n) : p(n), diff(n, 0) {
+        iota(p.begin(), p.end(), 0);
+    }
+    int find(int x) {
+        if (p[x] == x)
+            return x;
         int r = find(p[x]);
-        diff[x] += diff[p[x]];                           // p[x] уже указывает на корень
+        diff[x] += diff[p[x]];  // p[x] уже указывает на корень
         return p[x] = r;
     }
     // условие: val[a] - val[b] = w. false, если противоречит уже известному
-    bool add(int a, int b, long long w){
+    bool add(int a, int b, long long w) {
         int ra = find(a), rb = find(b);
-        if(ra == rb) return diff[a] - diff[b] == w;
+        if (ra == rb)
+            return diff[a] - diff[b] == w;
         p[ra] = rb;
-        diff[ra] = w + diff[b] - diff[a];                // val[ra] - val[rb]
+        diff[ra] = w + diff[b] - diff[a];  // val[ra] - val[rb]
         return true;
     }
     // val[a] - val[b], если они в одной компоненте
-    bool query(int a, int b, long long&amp; res){
-        if(find(a) != find(b)) return false;
-        res = diff[a] - diff[b]; return true;
+    bool query(int a, int b, long long&amp; res) {
+        if (find(a) != find(b))
+            return false;
+        res = diff[a] - diff[b];
+        return true;
     }
 };</pre><p><code>add(a, b, w)</code> — новое условие val[a] − val[b] = w. Если a и b уже связаны — проверяет, не противоречит ли оно известному. <code>query</code> возвращает val[a] − val[b] для связанных.</p></div><div class="mbox trap"><div class="mb-h">ЧАСТЫЕ ОШИБКИ</div><p>1) Забыли <code>find</code> перед сравнением: нужно сравнивать корни, а не родителей.</p><p>2) Сжатие путей вместе с откатом — откат ломается.</p><p>3) Рекурсивный <code>find</code> без объединения по размеру на цепочке из 10⁶ — стек. С размером глубина ≤ log n.</p><p>4) В СНМ с разностями после <code>find(a)</code> p[a] — корень, а <code>diff[a]</code> — разность до корня; перед чтением нужно вызвать find.</p><p>5) Порядок аргументов в разностях: вычисляется val[ra] − val[rb], а не наоборот.</p></div><h2 class="h1">5. Типичные задачи</h2><div class="mbox ex"><div class="mb-h">ЗАДАЧА 1: компоненты связности</div><p>Рёбра добавляются, нужно знать число компонент (уменьшается при каждом успешном unite).</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 2: остовное дерево</div><p>Краскал: рёбра по возрастанию + unite (тема про остов).</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 3: удалять рёбра в обратном порядке</div><p>Если рёбра только удаляются, переверните задачу: добавляйте рёбра с конца, запросы отвечайте в обратном порядке.</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 4: системы равенств и неравенств с проверкой противоречия</div><p>Условия вида x_a − x_b = w: СНМ с разностями. Если новое условие противоречит прежним, ответ «нет».</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 5: раскраска и двудольность</div><p>СНМ из 2n вершин: x и «анти-x». Объединяем x с анти-y и y с анти-x для ребра (x, y); конфликт — если x и анти-x оказались в одной группе.</p></div><div class="mbox ex"><div class="mb-h">ПРОВЕРЬ СЕБЯ</div><p class="li">1) Докажи, что при объединении по размеру глубина ≤ log₂ n.</p><p class="li">2) Почему сжатие путей мешает откату?</p><p class="li">3) Как устроен СНМ с разностями?</p><p class="li">4) Как через СНМ проверить двудольность?</p></div>
