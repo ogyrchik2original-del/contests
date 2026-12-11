@@ -114,7 +114,6 @@ function render(){
   clearInterval(S.timerId); S.editor = null; S.sbEditor = null;
   applySettings();
   if (S.tab === 'contests' && S.cid) return renderContest();
-  if (S.tab === 'materials' && S.mid) return renderReader();
   ({ home:renderHome, contests:renderContests, materials:renderMaterials, sandbox:renderSandbox, profile:renderProfile }[S.tab] || renderHome)();
 }
 document.addEventListener('click', e => {
@@ -454,36 +453,58 @@ function askName(first){
 
 /* ================= теория ================= */
 async function renderMaterials(){
-  shell('Теория и шпаргалки', '<div class="page"><div class="empty">Загружаю…</div></div>');
+  if (!S.matIdx) { shell('Теория', '<div class="page"><div class="empty">Загружаю…</div></div>'); }
   await loadMatIdx();
-  const main = app.querySelector('#main'), idx = S.matIdx;
-  if (!idx) { main.innerHTML = '<div class="page"><div class="empty">Материалы пока недоступны. Открой раздел один раз с интернетом.</div></div>'; return; }
+  const idx = S.matIdx;
+  if (!idx) { shell('Теория', '<div class="page"><div class="empty">Материалы пока недоступны. Открой раздел один раз с интернетом.</div></div>'); return; }
+  const all = idx.groups.flatMap(g => g.items);
+  let it = S.mid && all.find(i => i.id === S.mid);
+  if (S.mid && !it) S.mid = null;
   const read = LS.get('vc.read', {});
-  main.innerHTML = '<div class="page"><div class="row"><button data-all>⬇ Сохранить всё для офлайна</button><span class="muted" id="sv"></span></div>' +
-    idx.groups.map(g => '<div class="sec">' + esc(g.title) + '</div><div class="cards">' + g.items.map(it =>
-      '<div class="card"><h3 style="font-size:16px">' + esc(it.title) + '</h3><div class="muted" style="margin-bottom:10px">' + esc(it.desc || '') + '</div><div class="row"><button class="primary" data-m="' + esc(it.id) + '">Читать</button>' + (read[it.id] ? '<span class="badge ok">прочитано</span>' : '') + '</div></div>').join('') + '</div>').join('') + '</div>';
+  const open = LS.get('vc.mopen', {});
+  // дерево: группа -> (подраздел) -> темы
+  const tree = idx.groups.map((g, gi) => {
+    const isOpen = open[g.title] !== false && (open[g.title] === true || gi === 0 || (it && g.items.includes(it)));
+    let sub = null, items = '';
+    g.items.forEach(i => {
+      if (i.sub && i.sub !== sub) { sub = i.sub; items += '<div class="mt-sub">' + esc(sub) + '</div>'; }
+      items += '<button class="mt-it' + (it && it.id === i.id ? ' on' : '') + '" data-m="' + esc(i.id) + '"><span class="mt-ck">' + (read[i.id] ? '✓' : '') + '</span>' + esc(i.title) + '</button>';
+    });
+    const done = g.items.filter(i => read[i.id]).length;
+    return '<div class="mt-g' + (isOpen ? ' open' : '') + '"><button class="mt-gh" data-g="' + esc(g.title) + '"><span class="mt-arr">▸</span>' + esc(g.title) + '<span class="mt-cnt">' + done + '/' + g.items.length + '</span></button><div class="mt-list">' + items + '</div></div>';
+  }).join('');
+  const side = '<aside class="mt-side">' + tree + '<div class="mt-foot"><button data-all>⬇ Сохранить всё для офлайна</button><div class="muted" id="sv"></div></div></aside>';
+  const body = '<section class="mt-body"><div class="reader" id="rd">' + (it ? '<div class="empty">Загружаю…</div>' :
+    '<div class="mt-hello"><h1>Теория</h1><p class="muted">Выбери тему в списке слева. Всё, что ты открыл один раз, потом читается без интернета.</p></div>') + '</div></section>';
+  shell(it ? it.title : 'Теория', '<div class="mt" data-show="' + (it ? 'body' : 'side') + '">' + side + body + '</div>');
+  const main = app.querySelector('#main');
   main.onclick = async e => {
+    const g = e.target.closest('[data-g]');
+    if (g) { const box = g.parentElement, o = LS.get('vc.mopen', {}); o[g.dataset.g] = !box.classList.contains('open'); LS.set('vc.mopen', o); box.classList.toggle('open'); return; }
     const b = e.target.closest('[data-m]');
-    if (b) { go({mid:b.dataset.m}); return; }
+    if (b) { go({ mid: b.dataset.m }); return; }
+    if (e.target.closest('[data-tree]')) { go({ mid: null }); return; }
     if (e.target.closest('[data-all]')) {
-      const files = idx.groups.flatMap(g => g.items.map(i => i.file)), sv = main.querySelector('#sv'); let n = 0;
-      for (const f of files) { try { await fetch(f); } catch (err) {} sv.textContent = ' ' + (++n) + ' из ' + files.length; }
-      sv.textContent = ' Сохранено: теперь это работает без интернета.';
+      const files = all.map(i => i.file), sv = main.querySelector('#sv'); let n = 0;
+      for (const f of files) { try { await fetch(f); } catch (err) {} sv.textContent = (++n) + ' из ' + files.length; }
+      sv.textContent = 'Сохранено: теперь это работает без интернета.';
     }
+    if (e.target.closest('[data-done]') && it) { const x = LS.get('vc.read', {}); x[it.id] = 1; LS.set('vc.read', x); toast('Отмечено'); renderMaterials(); }
   };
-}
-async function renderReader(){
-  if (!S.matIdx) await loadMatIdx();
-  const it = S.matIdx && S.matIdx.groups.flatMap(g => g.items).find(i => i.id === S.mid);
-  if (!it) { S.mid = null; return renderMaterials(); }
-  shell(it.title, '<div class="page"><div class="reader" id="rd"><div class="empty">Загружаю…</div></div></div>', {back:true, nonav:true});
-  const rd = app.querySelector('#rd');
+  if (!it) return;
+  const rd = main.querySelector('#rd');
+  const grp = idx.groups.find(g => g.items.includes(it)), pos = grp.items.indexOf(it);
+  const prev = grp.items[pos - 1], next = grp.items[pos + 1];
   try {
     const r = await fetch(it.file); if (!r.ok) throw new Error(r.status);
-    rd.innerHTML = await r.text() + '<div class="row" style="margin-top:20px"><button class="primary" data-done>Отметить как прочитанное</button></div>';
+    const html = await r.text();
+    rd.innerHTML = '<button class="mt-back" data-tree>← Все темы</button><div class="mt-crumb">' + esc(grp.title) + (it.sub ? ' · ' + esc(it.sub) : '') + '</div><h1 class="mt-h1">' + esc(it.title) + '</h1>' + html +
+      '<div class="mt-nav">' + (prev ? '<button data-m="' + esc(prev.id) + '">← ' + esc(prev.title) + '</button>' : '<span></span>') + (next ? '<button class="primary" data-m="' + esc(next.id) + '">' + esc(next.title) + ' →</button>' : '<span></span>') + '</div>' +
+      '<div class="row" style="margin-top:14px"><button data-done>' + (read[it.id] ? '✓ Прочитано' : 'Отметить как прочитанное') + '</button></div>';
     rd.querySelectorAll('.mbox.code pre').forEach(p => { p.innerHTML = highlight(p.textContent, 'cpp'); });
-    rd.onclick = e => { if (e.target.closest('[data-done]')) { const x = LS.get('vc.read', {}); x[it.id] = 1; LS.set('vc.read', x); mark(); toast('Отмечено'); history.back(); } };
-  } catch (e) { rd.innerHTML = '<div class="empty">Не удалось открыть. Нужен интернет при первом открытии.</div>'; }
+    const bodyEl = main.querySelector('.mt-body'); if (bodyEl) bodyEl.scrollTop = 0;
+    const act = main.querySelector('.mt-it.on'); if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
+  } catch (e) { rd.innerHTML = '<button class="mt-back" data-tree>← Все темы</button><div class="empty">Не удалось открыть. Нужен интернет при первом открытии.</div>'; }
 }
 
 /* ================= песочница ================= */
