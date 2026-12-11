@@ -245,3 +245,4 @@ svg.fig .edge{stroke:var(--muted);stroke-width:1.6;fill:none}
 svg.fig .edgehi{stroke:#f59e0b;stroke-width:3;fill:none}
 svg.fig .fhi text,svg.fig .fhi2 text{fill:#1a1f2e}
 .mbox table.mtbl{margin:6px 0}
+.mbox.code pre{font-size:13px;line-height:1.6;padding:12px 14px;tab-size:4}
