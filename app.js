@@ -486,7 +486,7 @@ async function renderMaterials(){
     if (e.target.closest('[data-tree]')) { go({ mid: null }); return; }
     if (e.target.closest('[data-all]')) {
       const files = all.map(i => i.file), sv = main.querySelector('#sv'); let n = 0;
-      for (const f of files) { try { await fetch(f); } catch (err) {} sv.textContent = (++n) + ' из ' + files.length; }
+      for (const f of files) { try { await fetch(f, {cache:'no-cache'}); } catch (err) {} sv.textContent = (++n) + ' из ' + files.length; }
       sv.textContent = 'Сохранено: теперь это работает без интернета.';
     }
     if (e.target.closest('[data-done]') && it) { const x = LS.get('vc.read', {}); x[it.id] = 1; LS.set('vc.read', x); toast('Отмечено'); renderMaterials(); }
@@ -496,7 +496,7 @@ async function renderMaterials(){
   const grp = idx.groups.find(g => g.items.includes(it)), pos = grp.items.indexOf(it);
   const prev = grp.items[pos - 1], next = grp.items[pos + 1];
   try {
-    const r = await fetch(it.file); if (!r.ok) throw new Error(r.status);
+    const r = await fetch(it.file, {cache:'no-cache'}); if (!r.ok) throw new Error(r.status);
     const html = await r.text();
     rd.innerHTML = '<button class="mt-back" data-tree>← Все темы</button><div class="mt-crumb">' + esc(grp.title) + (it.sub ? ' · ' + esc(it.sub) : '') + '</div><h1 class="mt-h1">' + esc(it.title) + '</h1>' + html +
       '<div class="mt-nav">' + (prev ? '<button data-m="' + esc(prev.id) + '">← ' + esc(prev.title) + '</button>' : '<span></span>') + (next ? '<button class="primary" data-m="' + esc(next.id) + '">' + esc(next.title) + ' →</button>' : '<span></span>') + '</div>' +

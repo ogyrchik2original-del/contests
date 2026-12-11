@@ -1,4 +1,4 @@
-const V = 'vc-v24';
+const V = 'vc-v25';
 const SHELL = ['./', './index.html', './style.css', './data.js', './highlight.js', './core.js', './sync.js', './runner.js', './app.js', './compiler.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './materials/index.json', './catalog.json'];
 const FRESH = /\/(catalog\.json|materials\/|contests\/|compiler\.js)/;   // сначала сеть, при отказе кэш
@@ -14,7 +14,7 @@ function netFirst(req, ms){
     let done = false;
     const fallback = () => caches.match(req, {ignoreSearch: true}).then(h => h || Response.error());
     const t = setTimeout(() => { if (!done) { done = true; fallback().then(resolve); } }, ms);
-    fetch(req).then(res => {
+    fetch(req, {cache:'no-cache'}).then(res => {
       if (res && res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); }
       if (!done) { done = true; clearTimeout(t); resolve(res); }
     }).catch(() => { if (!done) { done = true; clearTimeout(t); fallback().then(resolve); } });
