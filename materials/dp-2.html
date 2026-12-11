@@ -1,0 +1,79 @@
+<p style="text-align:center">Цвета блоков: синий — определения, зелёный — теоремы, оранжевый — «на пальцах», фиолетовый — доказательства, бирюзовый — задачи, серый — код, красный — ловушки. Массивы нумеруются <b>с нуля</b>, если не сказано иное.</p><h4 class="h3">Что нужно уметь по теме</h4><p class="li">1) Состояние «вершина + что-то про её поддерево», обход DFS и объединение детей.</p><p class="li">2) Независимое множество, диаметр, ДП «взять/не взять».</p><p class="li">3) Рюкзак на дереве за O(n²) (оценка по размерам поддеревьев).</p><p class="li">4) Rerooting: ответ для всех корней за O(n).</p><div class="mbox sum"><div class="mb-h">СУТЬ В ТРЁХ СТРОКАХ</div><p>1) На дереве ДП считается снизу вверх: ответ для вершины собирается из ответов её детей.</p><p>2) Если нужен ответ для <b>каждой</b> вершины как корня, считаем два прохода: вниз (поддеревья), потом вверх (всё остальное) — это rerooting.</p><p>3) «Рюкзак по поддеревьям» — dp[v][j], объединяем детей как две «кучки»; суммарно O(n²).</p></div><div class="mbox def"><div class="mb-h">КОГДА ПРИМЕНЯТЬ</div><p>Любые «посчитать для поддерева» на дереве: независимые множества, покраски, подсчёт путей, расстояния от каждой вершины, ДП с учётом размера поддерева.</p></div><h2 class="h1">1. Базовая схема: взять или не взять</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ</div><p>Зафиксируем корень (например, вершину 1). Для каждой вершины v считаем несколько чисел про её поддерево, зная те же числа у детей. Это как собирать команду: каждый ребёнок докладывает «лучший результат, если я участвую» и «если не участвую», а родитель выбирает, как их скомбинировать с учётом своих ограничений.</p></div><div class="mbox def"><div class="mb-h">ЗАДАЧА: наибольшее независимое множество</div><p>Выбрать вершины дерева так, чтобы никакие две соседние не были выбраны, а сумма весов — максимальна. <b>take[v]</b> — лучший результат в поддереве v, если v выбрана; <b>skip[v]</b> — если не выбрана.</p><p>take[v] = w[v] + Σ skip[u] по детям u (дети выбраны быть не могут).<br>skip[v] = Σ max(take[u], skip[u]) по детям (дети свободны).</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ</div><pre>// w[v] - вес вершины; выбрать вершины без соседних пар, максимизируя сумму весов
+// take[v] - лучший ответ в поддереве v, если v выбрана; skip[v] - если не выбрана
+struct IndepSet {
+    vector&lt;vector&lt;int&gt;&gt;&amp; g;
+    vector&lt;long long&gt;&amp; w;
+    vector&lt;long long&gt; take, skip;
+    IndepSet(vector&lt;vector&lt;int&gt;&gt;&amp; g, vector&lt;long long&gt;&amp; w)
+        : g(g), w(w), take(g.size()), skip(g.size()) {}
+    void dfs(int v, int p) {
+        take[v] = w[v];
+        skip[v] = 0;
+        for (int u : g[v]) {
+            if (u == p)
+                continue;
+            dfs(u, v);
+            take[v] += skip[u];  // выбрали v - дети не выбираются
+            skip[v] += max(take[u], skip[u]);  // не выбрали v - дети свободны
+        }
+    }
+    long long solve() {
+        dfs(0, -1);
+        return max(take[0], skip[0]);
+    }
+};</pre><p>Ответ — max(take[корень], skip[корень]). Время O(n): в каждой вершине просматриваем детей один раз.</p></div><div class="mbox walk"><div class="mb-h">РАЗБОР НА ПРИМЕРЕ: дерево из пяти вершин</div><p>Корень 1; рёбра 1–2, 1–3, 3–4, 3–5; веса: 1:3, 2:5, 3:4, 4:2, 5:6. Жёлтые вершины — оптимальный выбор.</p><svg class="fig" viewBox="0 0 380 210" width="380" role="img"><line style="stroke:var(--muted);stroke-width:1.6;fill:none" x1="170" y1="25" x2="90" y2="90"/><line style="stroke:var(--muted);stroke-width:1.6;fill:none" x1="170" y1="25" x2="250" y2="90"/><line style="stroke:var(--muted);stroke-width:1.6;fill:none" x1="250" y1="90" x2="190" y2="155"/><line style="stroke:var(--muted);stroke-width:1.6;fill:none" x1="250" y1="90" x2="310" y2="155"/><circle style="fill:#bbf7d0;stroke:#16a34a;stroke-width:2" cx="170" cy="25" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="170" y="25">1</text><circle style="fill:#fde68a;stroke:#f59e0b;stroke-width:2" cx="90" cy="90" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="90" y="90">2</text><circle style="fill:#bbf7d0;stroke:#16a34a;stroke-width:2" cx="250" cy="90" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="250" y="90">3</text><circle style="fill:#fde68a;stroke:#f59e0b;stroke-width:2" cx="190" cy="155" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="190" y="155">4</text><circle style="fill:#fde68a;stroke:#f59e0b;stroke-width:2" cx="310" cy="155" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="310" y="155">5</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="170" y="57">w=3</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="90" y="122">w=5</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="250" y="122">w=4</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="190" y="187">w=2</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--muted);font-size:11px" x="310" y="187">w=6</text></svg><table class="mtbl"><tr><th>v</th><th>take[v]</th><th>skip[v]</th></tr><tr><td>4</td><td>2</td><td>0</td></tr><tr><td>5</td><td>6</td><td>0</td></tr><tr><td>3</td><td>4</td><td>8</td></tr><tr><td>2</td><td>5</td><td>0</td></tr><tr><td>1</td><td>11</td><td>13</td></tr></table><p>Листья: take = вес, skip = 0. Для 3: take[3] = 4 + skip[4] + skip[5] = 4; skip[3] = max(2,0) + max(6,0) = 8. Для 1: take[1] = 3 + skip[2] + skip[3] = 3 + 0 + 8 = 11; skip[1] = max(5, 0) + max(4, 8) = 13. Ответ: max(11, 13) = <b>13</b>: выбираем 2, 4, 5 (5 + 2 + 6).</p></div><div class="mbox trap"><div class="mb-h">ЛОВУШКИ</div><p>1) <b>Рекурсия</b> на цепочке из 2·10⁵ вершин переполнит стек. Считай в порядке BFS-обхода «снизу вверх» (как в sumDist ниже) или увеличивай стек.</p><p>2) Дерево неориентированное: не забудь пропускать родителя (<code>u != p</code>).</p><p>3) Веса могут быть отрицательными — тогда «пустой» выбор может быть лучше любого непустого: учитывай skip.</p></div><h2 class="h1">2. Рюкзак на дереве</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ</div><p>Нужно выбрать связную часть дерева, содержащую корень, ровно из k вершин, чтобы вес был наибольшим. Для вершины v храним dp[v][j] — лучший вес, если из её поддерева взято j вершин (и v среди них). Детей добавляем по одному: «сколько взять из нового ребёнка» — это как слияние двух рюкзаков.</p></div><div class="mbox thm"><div class="mb-h">ПОЧЕМУ ВСЁ ЗА O(n²), А НЕ O(n³)</div><p>При слиянии массивов размеров a и b мы делаем a · b операций. Каждая пара вершин (x, y) «встречается» ровно в одном слиянии — там, где их пути впервые сходятся (в LCA). Значит, суммарно не больше C(n, 2) = O(n²) операций.</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ</div><pre>// наибольший вес связного набора из ровно k вершин, содержащего корень 0
+struct TreeKnap {
+    vector&lt;vector&lt;int&gt;&gt;&amp; g;
+    vector&lt;long long&gt;&amp; w;
+    const long long NEG = -1e18;
+    vector&lt;vector&lt;long long&gt;&gt;
+        dp;  // dp[v][j]: j вершин в поддереве v, v входит (j &gt;= 1); dp[v][0] = 0 - «ничего не берём»
+    TreeKnap(vector&lt;vector&lt;int&gt;&gt;&amp; g, vector&lt;long long&gt;&amp; w) : g(g), w(w), dp(g.size()) {}
+    void dfs(int v, int p) {
+        dp[v] = {0, w[v]};
+        for (int u : g[v]) {
+            if (u == p)
+                continue;
+            dfs(u, v);
+            vector&lt;long long&gt; nd(dp[v].size() + dp[u].size() - 1, NEG);
+            nd[0] = 0;
+            for (int a = 1; a &lt; (int)dp[v].size(); a++)
+                for (int b = 0; b &lt; (int)dp[u].size(); b++)
+                    if (dp[v][a] &gt; NEG &amp;&amp; dp[u][b] &gt; NEG)
+                        nd[a + b] = max(nd[a + b], dp[v][a] + dp[u][b]);
+            dp[v] = nd;
+        }
+    }
+    long long solve(int k) {
+        dfs(0, -1);
+        return k &lt; (int)dp[0].size() ? dp[0][k] : NEG;
+    }
+};</pre><p>dp[v][0] = 0 означает «из этого поддерева ничего не берём» — это нужно, чтобы родитель мог не брать ребёнка. Размер массива dp[v] — размер поддерева + 1, что и даёт оценку.</p></div><h2 class="h1">3. Rerooting: ответ для всех корней</h2><div class="mbox idea"><div class="mb-h">НА ПАЛЬЦАХ</div><p>Хотим для каждой вершины v узнать сумму расстояний до всех остальных. Пересчитывать с нуля — O(n²). Но если уже знаем ответ для корня 1, то ответ для сына v получается <b>из ответа родителя</b> одной формулой: sz[v] вершин стали ближе на 1, остальные n − sz[v] — дальше на 1.</p></div><div class="mbox thm"><div class="mb-h">ФОРМУЛА ПЕРЕХОДА</div><p>Если ans[p] — сумма расстояний от p, а v — сын p с поддеревом размера sz[v], то ans[v] = ans[p] − sz[v] + (n − sz[v]).</p></div><div class="mbox proof"><div class="mb-h">ДОКАЗАТЕЛЬСТВО</div><p>Переход из p в v по ребру: для каждой вершины x из поддерева v расстояние до новой точки на 1 меньше (идём «к ним»), таких вершин sz[v]. Для остальных n − sz[v] вершин путь теперь идёт через ребро (v, p), расстояние на 1 больше. Сложив изменения, получаем формулу. ∎</p></div><div class="mbox plain"><div class="mb-h">ТО ЖЕ САМОЕ ПРОСТЫМИ СЛОВАМИ</div><p>Представь, что ты стоишь в p и делаешь шаг в сторону v. Все, кто сидит «впереди» (поддерево v), стали на шаг ближе. Все остальные — на шаг дальше. Нужно только знать, сколько людей впереди, — это размер поддерева.</p></div><div class="mbox code"><div class="mb-h">РЕАЛИЗАЦИЯ</div><pre>// для каждой вершины v - сумма расстояний от v до всех остальных вершин
+vector&lt;long long&gt; sumDist(int n, vector&lt;vector&lt;int&gt;&gt;&amp; g) {
+    vector&lt;int&gt; par(n, -1), order = {0}, sz(n, 0);
+    vector&lt;long long&gt; down(n, 0), ans(n, 0);
+    for (int i = 0; i &lt; (int)order.size(); i++) {  // обход от корня 0
+        int v = order[i];
+        for (int u : g[v])
+            if (u != par[v]) {
+                par[u] = v;
+                order.push_back(u);
+            }
+    }
+    // down[v] - сумма расстояний от v до вершин своего поддерева
+    for (int i = n - 1; i &gt;= 0; i--) {
+        int v = order[i];
+        sz[v] += 1;
+        if (par[v] != -1) {
+            sz[par[v]] += sz[v];
+            down[par[v]] += down[v] + sz[v];
+        }
+    }
+    ans[0] = down[0];
+    // при переходе из p в сына v: sz[v] вершин стали ближе на 1, остальные n - sz[v] дальше на 1
+    for (int i = 1; i &lt; n; i++) {
+        int v = order[i], p = par[v];
+        ans[v] = ans[p] - sz[v] + (n - sz[v]);
+    }
+    return ans;
+}</pre><p>Два прохода: первый (снизу вверх) считает размеры поддеревьев и down[v]; второй (сверху вниз) применяет формулу. Общий шаблон rerooting: «значение снизу» + «значение сверху, переданное от родителя».</p></div><div class="mbox walk"><div class="mb-h">РАЗБОР НА ПРИМЕРЕ: те же пять вершин</div><svg class="fig" viewBox="0 0 380 210" width="380" role="img"><line style="stroke:var(--muted);stroke-width:1.6;fill:none" x1="170" y1="25" x2="90" y2="90"/><line style="stroke:var(--muted);stroke-width:1.6;fill:none" x1="170" y1="25" x2="250" y2="90"/><line style="stroke:var(--muted);stroke-width:1.6;fill:none" x1="250" y1="90" x2="190" y2="155"/><line style="stroke:var(--muted);stroke-width:1.6;fill:none" x1="250" y1="90" x2="310" y2="155"/><circle style="fill:#bbf7d0;stroke:#16a34a;stroke-width:2" cx="170" cy="25" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="170" y="25">1</text><circle style="fill:#bbf7d0;stroke:#16a34a;stroke-width:2" cx="90" cy="90" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="90" y="90">2</text><circle style="fill:#bbf7d0;stroke:#16a34a;stroke-width:2" cx="250" cy="90" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="250" y="90">3</text><circle style="fill:#bbf7d0;stroke:#16a34a;stroke-width:2" cx="190" cy="155" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="190" y="155">4</text><circle style="fill:#bbf7d0;stroke:#16a34a;stroke-width:2" cx="310" cy="155" r="19"/><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:#1a1f2e;font-size:13px" x="310" y="155">5</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--fg);font-size:11px" x="170" y="57">Σ=6</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--fg);font-size:11px" x="90" y="122">Σ=9</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--fg);font-size:11px" x="250" y="122">Σ=5</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--fg);font-size:11px" x="190" y="187">Σ=8</text><text style="text-anchor:middle;dominant-baseline:central;stroke:none;fill:var(--fg);font-size:11px" x="310" y="187">Σ=8</text></svg><p>Σ в подписях — суммы расстояний от этой вершины до остальных. Проверим формулу: ans[1] = 1+1+2+2 = 6. Переходим в вершину 3: sz[3] = 3, значит ans[3] = 6 − 3 + (5 − 3) = <b>5</b>. Напрямую от 3: до 1 — 1, до 2 — 2, до 4 — 1, до 5 — 1 → 5 ✓.</p></div><h2 class="h1">4. Олимпиадные задачи</h2><div class="mbox ex"><div class="mb-h">ЗАДАЧА 1: Диаметр дерева</div><p>Найти самый длинный путь в дереве (по числу рёбер).</p><p><i>Подсказки по шагам:</i></p><p class="li">Для каждой вершины v считаем высоту h[v] — глубину самой глубокой вершины её поддерева.</p><p class="li">Диаметр, проходящий через v как самую верхнюю точку: сумма двух наибольших (h[сына] + 1).</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 2: Центр дерева</div><p>Найти вершину, из которой максимальное расстояние до остальных минимально.</p><p><i>Подсказки по шагам:</i></p><p class="li">Rerooting: для каждой v нужен max по направлениям; «сверху» передаём лучшее значение с учётом второго по величине брата.</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 3: Покраска без соседей</div><p>Раскрасить дерево в 3 цвета так, чтобы соседние вершины были разного цвета. Сколько способов?</p><p><i>Подсказки по шагам:</i></p><p class="li">Для корня 3 способа, у каждой вершины — 2 способа выбора цвета, отличного от родителя.</p><p class="li">Общее число — 3 · 2ⁿ⁻¹; а если некоторые вершины уже покрашены — dp[v][цвет].</p></div><div class="mbox ex"><div class="mb-h">ЗАДАЧА 4: Лучшее поддерево</div><p>Выбрать связный набор ровно из k вершин с максимальным весом (корень не обязан входить).</p><p><i>Подсказки по шагам:</i></p><p class="li">Применяем рюкзак на дереве к каждому корню (поддеревья считаем разом) и берём максимум по v и по dp[v][k].</p></div><div class="mbox ex"><div class="mb-h">ПРОВЕРЬ СЕБЯ</div><p class="li">1) Что означают take[v] и skip[v]?</p><p class="li">2) Почему рюкзак на дереве работает за O(n²)?</p><p class="li">3) Выведи формулу пересчёта ans[v] = ans[p] − sz[v] + (n − sz[v]).</p><p class="li">4) Как избежать переполнения стека при DFS на цепочке?</p></div>
