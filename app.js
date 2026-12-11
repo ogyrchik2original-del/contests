@@ -186,20 +186,21 @@ function levelDots(n){ n = n || 0; return n ? '<span class="lvl" title="Слож
 async function renderContests(){
   shell('Контесты', '<div class="page"><div class="row" style="margin-bottom:12px"><div class="seg" id="sg">' + SECS.map(x => '<button data-c="' + x[0] + '" class="' + (S.csec === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div></div><div id="tg"></div><div id="cl"><div class="empty">Загружаю…</div></div></div>');
   const main = app.querySelector('#main');
-  main.onclick = e => { const c = e.target.closest('[data-c]'); if (c) { S.csec = c.dataset.c; S.ctag = ''; renderContests(); } };
+  main.onclick = e => { const c = e.target.closest('[data-c]'); if (c) { S.csec = c.dataset.c; S.q = ''; renderContests(); } };
   if (!S.catalog) await loadCatalog();
   if (S.tab !== 'contests' || S.cid) return;
   const all = entries().filter(x => S.csec === 'my' ? (x.local || x.section === 'my') : x.section === S.csec && !x.local);
-  const tags = [...new Set(all.flatMap(x => x.tags || []))];
   const tg = main.querySelector('#tg');
-  tg.innerHTML = tags.length > 1 ? '<div class="chips"><button data-t="" class="' + (!S.ctag ? 'on' : '') + '">Все</button>' + tags.map(t => '<button data-t="' + esc(t) + '" class="' + (S.ctag === t ? 'on' : '') + '">' + esc(t) + '</button>').join('') + '</div>' : '';
-  tg.onclick = e => { const b = e.target.closest('[data-t]'); if (b) { S.ctag = b.dataset.t; renderContests(); } };
+  tg.innerHTML = all.length > 6 ? '<input id="qs" type="search" placeholder="Найти: например, деревья, поток, строки…" value="' + esc(S.q || '') + '" style="width:100%;margin:0 0 14px">' : '';
+  const applyQ = () => { const q = (S.q || '').trim().toLowerCase(); main.querySelectorAll('.card.cc').forEach(c => { c.style.display = !q || c.textContent.toLowerCase().includes(q) ? '' : 'none'; }); };
+  const qi = tg.querySelector('#qs'); if (qi) qi.oninput = () => { S.q = qi.value; applyQ(); };
   const host = main.querySelector('#cl');
-  const items = all.filter(x => !S.ctag || (x.tags || []).includes(S.ctag)).sort((a,b) => (a.num || 0) - (b.num || 0));
+  const items = all.slice().sort((a,b) => (a.num || 0) - (b.num || 0));
   const pend = items.filter(x => { const h = x.have; return S.csec !== 'my' && (!h || (h.version || 1) < x.version); });
   host.innerHTML = (pend.length ? '<div class="row" style="margin-bottom:12px"><button class="primary" data-dlall>⬇ Скачать все (' + pend.length + ')</button><span class="muted" id="dlst"></span></div>' : '') + (S.csec === 'my' ? '<div class="row" style="margin-bottom:12px"><button data-imp>Загрузить файл контеста (.json)</button><input type="file" id="fi" accept=".json,application/json" style="display:none"></div>' : '') +
     '<div class="cards">' + items.map(cardHTML).join('') + '</div>' +
     (items.length ? '' : '<div class="empty">' + (S.csec === 'my' ? 'Здесь появятся контесты, загруженные файлом.' : S.catalog ? 'Здесь пока пусто.' : 'Каталог недоступен. Нужен интернет при первом открытии. Скачанные контесты работают без сети.') + '</div>');
+  applyQ();
   const fi = host.querySelector('#fi');
   if (fi) fi.addEventListener('change', () => { if (fi.files[0]) importFile(fi.files[0]); fi.value = ''; });
   host.onclick = async e => {
