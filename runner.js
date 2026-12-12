@@ -102,7 +102,7 @@ const Runner = {
       let res = null;
       try {
         const r = await window.VC_COMPILER.run(code, stdin);
-        if (r.compileError) res = { kind: 'CE', message: r.compileError, ms: Date.now() - t0 };
+        if (r.compileError) res = { kind: 'CE', message: r.compileError + (/exceptions disabled/.test(r.compileError) ? '\n\nПодсказка: в офлайн-компиляторе нет try/catch/throw. Перепиши без исключений (или включи режим «Авто» с интернетом).' : ''), ms: Date.now() - t0 };
         else if (r.ok === false && /Превышено время/.test(r.stderr || '')) res = { kind: 'TL', stdout: '', stderr: '', message: r.stderr, ms: Date.now() - t0 };
         else res = { kind: r.ok === false ? 'RE' : 'OK', stdout: r.stdout || '', stderr: r.stderr || '', message: '', ms: Date.now() - t0 };
       } catch (e) {
