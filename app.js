@@ -224,7 +224,7 @@ function searchContests(list, q){
   rows.sort((a, b) => order === 'easy' ? tier(a) - tier(b) || (a.x.level || 0) - (b.x.level || 0) || b.sc - a.sc : order === 'hard' ? tier(a) - tier(b) || (b.x.level || 0) - (a.x.level || 0) || b.sc - a.sc : b.sc - a.sc || (a.x.level || 0) - (b.x.level || 0) || (a.x.num || 0) - (b.x.num || 0));
   return { rows, order };
 }
-const SQ_CHIPS = ['Графы','Деревья','ДП','Структуры данных','Строки','Потоки','Математика','Муницип','Регион'];
+const SQ_CHIPS = ['Графы','Деревья','ДП','Структуры данных','Строки','Потоки','Математика'];
 async function renderContests(){
   shell('Контесты', '<div class="page"><div class="row" style="margin-bottom:12px"><div class="seg" id="sg">' + SECS.map(x => '<button data-c="' + x[0] + '" class="' + (S.csec === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div></div><div id="tg"></div><div id="cl"><div class="empty">Загружаю…</div></div></div>');
   const main = app.querySelector('#main');
@@ -238,9 +238,9 @@ async function renderContests(){
   const applyQ = () => {
     const nm = main.querySelector('#norm'), rs = main.querySelector('#res'); if (!nm || !rs) return;
     const q = (S.q || '').trim(); nm.style.display = q ? 'none' : ''; rs.style.display = q ? '' : 'none'; if (!q) return;
-    const r = searchContests(entries(), q);
-    rs.innerHTML = '<div class="muted" style="margin-bottom:10px">Найдено: ' + r.rows.length + ' (по всем разделам)' + (r.order === 'easy' ? ' · сначала простые' : r.order === 'hard' ? ' · сначала сложные' : '') + '</div>' +
-      (r.rows.length ? '<div class="cards">' + r.rows.map(v => cardHTML(v.x)).join('') + '</div>' : '<div class="empty">Ничего не нашлось. Попробуй: графы, деревья, ДП, строки, математика, муницип, регион. Можно добавить «проще» или «сложнее».</div>');
+    const r = searchContests(entries().filter(x => x.section !== 'olymp'), q);
+    rs.innerHTML = '<div class="muted" style="margin-bottom:10px">Найдено: ' + r.rows.length + ' (тренировки и мои файлы)' + (r.order === 'easy' ? ' · сначала простые' : r.order === 'hard' ? ' · сначала сложные' : '') + '</div>' +
+      (r.rows.length ? '<div class="cards">' + r.rows.map(v => cardHTML(v.x)).join('') + '</div>' : '<div class="empty">Ничего не нашлось. Попробуй: графы, деревья, ДП, строки, математика. Можно добавить «проще» или «сложнее».</div>');
   };
   const qi = tg.querySelector('#qs'); qi.oninput = () => { S.q = qi.value; applyQ(); };
   tg.querySelector('#qc').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { S.q = b.dataset.q; qi.value = S.q; applyQ(); } };
