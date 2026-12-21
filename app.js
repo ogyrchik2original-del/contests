@@ -183,6 +183,48 @@ function entries(){
   return list;
 }
 function levelDots(n){ n = n || 0; return n ? '<span class="lvl" title="Сложность">' + '●'.repeat(n) + '<i>' + '●'.repeat(5 - n) + '</i></span>' : ''; }
+/* ---- умный поиск по контестам: темы, словоформы, синонимы, «проще/сложнее» ---- */
+const SQ_EXTRA = { 'train-graph':'графы граф', 'train-fl':'графы граф потоки паросочетания', 'train-tr':'деревья дерево графы', 'train-st':'строки строка', 'train-m':'математика', 'train-ds':'структуры данных', 'train-dp':'динамика дп динамическое программирование', 'olymp':'олимпиадный олимпиадные' };
+const SQ_EXP = [
+  [['граф'], ['bfs','dfs','дейкстр','кратчайш','остов','мост','сочленен','тополог','связност','паросоч','поток','двудольн']],
+  [['дп','динамик'], ['дп','динамик','рюкзак','подмножеств','маск']],
+  [['бинпоиск','бинарн','двоичн'], ['бинпоиск','бинарн']],
+  [['математик','мат'], ['комбинатор','матриц','фурье','гранди','решето','остатк','модул']],
+  [['структур'], ['фенвик','отрезк','снм','стек','дек','куч','sparse','bitset','декарт','set','map']],
+  [['строк'], ['манакер','хэш','палиндром','суффикс','ахо','подстрок','бор']],
+  [['дерев'], ['lca','эйлеров','hld','центроид','rerooting','поддерев']],
+  [['поток'], ['паросоч','диниц','куна','mincost']],
+];
+const SQ_EASY = /^(проще|легче|легк|простенк|разминк|новичк|начальн)/, SQ_HARD = /^(сложн|трудн|тяжел|посложн)/;
+const sqNorm = s => String(s || '').toLowerCase().replace(/ё/g, 'е');
+const sqWords = s => sqNorm(s).split(/[^a-zа-я0-9]+/).filter(Boolean);
+const sqStem = w => w.length <= 4 ? w : w.slice(0, Math.max(4, w.length - 2));
+const sqHit = (words, pre) => words.some(h => pre.some(p => p.length <= 3 ? h === p : h.startsWith(p)));
+function searchContests(list, q){
+  const toks = sqWords(q); if (!toks.length) return { rows:list.map(x => ({ x, sc:0 })), order:'' };
+  let order = ''; const need = [];
+  toks.forEach(t => { if (SQ_EASY.test(t)) order = 'easy'; else if (SQ_HARD.test(t)) order = 'hard'; else need.push(t); });
+  const fields = x => {
+    const key = Object.keys(SQ_EXTRA).find(k => x.id.startsWith(k));
+    return { E: sqWords(key ? SQ_EXTRA[key] : ''), A: sqWords((x.title || '') + ' ' + (x.tags || []).join(' ')), B: sqWords(x.desc || '') };
+  };
+  const rows = [];
+  list.forEach(x => {
+    const f = fields(x); let sum = 0, ok = true;
+    for (const t of need) {
+      const st = sqStem(t), exp = [];
+      SQ_EXP.forEach(g => { if (g[0].some(k => st.startsWith(k) || k.startsWith(st) && st.length >= 4)) exp.push(...g[1]); });
+      const d = sqHit(f.E, [st]) ? 4 : sqHit(f.A, [st]) ? 3 : sqHit(f.B, [st]) ? 2 : 0;
+      const e = exp.length ? (sqHit(f.A, exp) ? 1.8 : sqHit(f.B, exp) ? 1.2 : 0) : 0;
+      const v = Math.max(d, e); if (!v) { ok = false; break; } sum += v;
+    }
+    if (ok) rows.push({ x, sc:sum });
+  });
+  const tier = v => need.length && v.sc < need.length * 3 ? 1 : 0;
+  rows.sort((a, b) => order === 'easy' ? tier(a) - tier(b) || (a.x.level || 0) - (b.x.level || 0) || b.sc - a.sc : order === 'hard' ? tier(a) - tier(b) || (b.x.level || 0) - (a.x.level || 0) || b.sc - a.sc : b.sc - a.sc || (a.x.level || 0) - (b.x.level || 0) || (a.x.num || 0) - (b.x.num || 0));
+  return { rows, order };
+}
+const SQ_CHIPS = ['Графы','Деревья','ДП','Структуры данных','Строки','Потоки','Математика','Муницип','Регион'];
 async function renderContests(){
   shell('Контесты', '<div class="page"><div class="row" style="margin-bottom:12px"><div class="seg" id="sg">' + SECS.map(x => '<button data-c="' + x[0] + '" class="' + (S.csec === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div></div><div id="tg"></div><div id="cl"><div class="empty">Загружаю…</div></div></div>');
   const main = app.querySelector('#main');
@@ -191,15 +233,23 @@ async function renderContests(){
   if (S.tab !== 'contests' || S.cid) return;
   const all = entries().filter(x => S.csec === 'my' ? (x.local || x.section === 'my') : x.section === S.csec && !x.local);
   const tg = main.querySelector('#tg');
-  tg.innerHTML = all.length > 6 ? '<input id="qs" type="search" placeholder="Найти: например, деревья, поток, строки…" value="' + esc(S.q || '') + '" style="width:100%;margin:0 0 14px">' : '';
-  const applyQ = () => { const q = (S.q || '').trim().toLowerCase(); main.querySelectorAll('.card.cc').forEach(c => { c.style.display = !q || c.textContent.toLowerCase().includes(q) ? '' : 'none'; }); };
-  const qi = tg.querySelector('#qs'); if (qi) qi.oninput = () => { S.q = qi.value; applyQ(); };
+  tg.innerHTML = '<input id="qs" type="search" placeholder="Найти по теме: графы, ДП, строки, математика проще…" value="' + esc(S.q || '') + '" style="width:100%;margin:0 0 8px">' +
+    '<div class="row" id="qc" style="flex-wrap:wrap;gap:6px;margin:0 0 14px">' + SQ_CHIPS.map(t => '<button class="ghost" data-q="' + esc(t) + '" style="padding:4px 10px;font-size:13px">' + esc(t) + '</button>').join('') + '</div>';
+  const applyQ = () => {
+    const nm = main.querySelector('#norm'), rs = main.querySelector('#res'); if (!nm || !rs) return;
+    const q = (S.q || '').trim(); nm.style.display = q ? 'none' : ''; rs.style.display = q ? '' : 'none'; if (!q) return;
+    const r = searchContests(entries(), q);
+    rs.innerHTML = '<div class="muted" style="margin-bottom:10px">Найдено: ' + r.rows.length + ' (по всем разделам)' + (r.order === 'easy' ? ' · сначала простые' : r.order === 'hard' ? ' · сначала сложные' : '') + '</div>' +
+      (r.rows.length ? '<div class="cards">' + r.rows.map(v => cardHTML(v.x)).join('') + '</div>' : '<div class="empty">Ничего не нашлось. Попробуй: графы, деревья, ДП, строки, математика, муницип, регион. Можно добавить «проще» или «сложнее».</div>');
+  };
+  const qi = tg.querySelector('#qs'); qi.oninput = () => { S.q = qi.value; applyQ(); };
+  tg.querySelector('#qc').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { S.q = b.dataset.q; qi.value = S.q; applyQ(); } };
   const host = main.querySelector('#cl');
   const items = all.slice().sort((a,b) => (a.num || 0) - (b.num || 0));
   const pend = items.filter(x => { const h = x.have; return S.csec !== 'my' && (!h || (h.version || 1) < x.version); });
-  host.innerHTML = (pend.length ? '<div class="row" style="margin-bottom:12px"><button class="primary" data-dlall>⬇ Скачать все (' + pend.length + ')</button><span class="muted" id="dlst"></span></div>' : '') + (S.csec === 'my' ? '<div class="row" style="margin-bottom:12px"><button data-imp>Загрузить файл контеста (.json)</button><input type="file" id="fi" accept=".json,application/json" style="display:none"></div>' : '') +
+  host.innerHTML = '<div id="norm">' + (pend.length ? '<div class="row" style="margin-bottom:12px"><button class="primary" data-dlall>⬇ Скачать все (' + pend.length + ')</button><span class="muted" id="dlst"></span></div>' : '') + (S.csec === 'my' ? '<div class="row" style="margin-bottom:12px"><button data-imp>Загрузить файл контеста (.json)</button><input type="file" id="fi" accept=".json,application/json" style="display:none"></div>' : '') +
     '<div class="cards">' + items.map(cardHTML).join('') + '</div>' +
-    (items.length ? '' : '<div class="empty">' + (S.csec === 'my' ? 'Здесь появятся контесты, загруженные файлом.' : S.catalog ? 'Здесь пока пусто.' : 'Каталог недоступен. Нужен интернет при первом открытии. Скачанные контесты работают без сети.') + '</div>');
+    (items.length ? '' : '<div class="empty">' + (S.csec === 'my' ? 'Здесь появятся контесты, загруженные файлом.' : S.catalog ? 'Здесь пока пусто.' : 'Каталог недоступен. Нужен интернет при первом открытии. Скачанные контесты работают без сети.') + '</div>') + '</div><div id="res" style="display:none"></div>';
   applyQ();
   const fi = host.querySelector('#fi');
   if (fi) fi.addEventListener('change', () => { if (fi.files[0]) importFile(fi.files[0]); fi.value = ''; });
