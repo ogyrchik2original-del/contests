@@ -233,17 +233,18 @@ async function renderContests(){
   if (S.tab !== 'contests' || S.cid) return;
   const all = entries().filter(x => S.csec === 'my' ? (x.local || x.section === 'my') : x.section === S.csec && !x.local);
   const tg = main.querySelector('#tg');
-  tg.innerHTML = '<input id="qs" type="search" placeholder="Найти по теме: графы, ДП, строки, математика проще…" value="' + esc(S.q || '') + '" style="width:100%;margin:0 0 8px">' +
+  const hasQ = S.csec !== 'olymp';
+  tg.innerHTML = !hasQ ? '' : '<input id="qs" type="search" placeholder="Найти по теме: графы, ДП, строки, математика проще…" value="' + esc(S.q || '') + '" style="width:100%;margin:0 0 8px">' +
     '<div class="row" id="qc" style="flex-wrap:wrap;gap:6px;margin:0 0 14px">' + SQ_CHIPS.map(t => '<button class="ghost" data-q="' + esc(t) + '" style="padding:4px 10px;font-size:13px">' + esc(t) + '</button>').join('') + '</div>';
   const applyQ = () => {
-    const nm = main.querySelector('#norm'), rs = main.querySelector('#res'); if (!nm || !rs) return;
+    const nm = main.querySelector('#norm'), rs = main.querySelector('#res'); if (!hasQ || !nm || !rs) return;
     const q = (S.q || '').trim(); nm.style.display = q ? 'none' : ''; rs.style.display = q ? '' : 'none'; if (!q) return;
     const r = searchContests(entries().filter(x => x.section !== 'olymp'), q);
     rs.innerHTML = '<div class="muted" style="margin-bottom:10px">Найдено: ' + r.rows.length + ' (тренировки и мои файлы)' + (r.order === 'easy' ? ' · сначала простые' : r.order === 'hard' ? ' · сначала сложные' : '') + '</div>' +
       (r.rows.length ? '<div class="cards">' + r.rows.map(v => cardHTML(v.x)).join('') + '</div>' : '<div class="empty">Ничего не нашлось. Попробуй: графы, деревья, ДП, строки, математика. Можно добавить «проще» или «сложнее».</div>');
   };
-  const qi = tg.querySelector('#qs'); qi.oninput = () => { S.q = qi.value; applyQ(); };
-  tg.querySelector('#qc').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { S.q = b.dataset.q; qi.value = S.q; applyQ(); } };
+  const qi = tg.querySelector('#qs');
+  if (qi) { qi.oninput = () => { S.q = qi.value; applyQ(); }; tg.querySelector('#qc').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { S.q = b.dataset.q; qi.value = S.q; applyQ(); } }; }
   const host = main.querySelector('#cl');
   const items = all.slice().sort((a,b) => (a.num || 0) - (b.num || 0));
   const pend = items.filter(x => { const h = x.have; return S.csec !== 'my' && (!h || (h.version || 1) < x.version); });
