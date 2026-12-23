@@ -29,12 +29,15 @@ window.addEventListener('popstate', e => {
 });
 
 /* ================= настройки и данные ================= */
+const THEMES = [['light','Светлая','#4f6df5',0],['dark','Тёмная','#7b92ff',1],['newyear','Новогодняя','#ff6b6b',1],['forest','Лес','#15803d',0],['sunset','Закат','#ea580c',0],['space','Космос','#22d3ee',1]];
 const settings = () => ({ theme:LS.get('vc.theme','light'), fs:LS.get('vc.fs',14), prefix:LS.get('vc.prefix',DEFAULT_PREFIX), name:LS.get('vc.name','') });
 function applySettings(){
   const st = settings();
-  document.documentElement.dataset.theme = st.theme;
+  const th = THEMES.find(t => t[0] === st.theme) || THEMES[0];
+  document.documentElement.dataset.theme = th[0];
+  document.documentElement.dataset.mode = th[3] ? 'dark' : 'light';
   document.documentElement.style.setProperty('--fs', st.fs + 'px');
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = st.theme === 'dark' ? '#4a3fb5' : '#4f6df5';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = th[0] === 'dark' ? '#4a3fb5' : th[2];
 }
 const ck = (c,k) => 'vc.' + c.id + '.' + k;
 const contest = () => S.contests.find(c => c.id === S.cid);
@@ -638,7 +641,7 @@ function renderSandbox(){
 function renderProfile(){
   const st = settings(), mode = Runner.mode();
   shell('Профиль', '<div class="page" style="max-width:760px"><div class="card"><div class="row"><div class="grow"><div class="muted">Имя</div><b style="font-size:20px">' + (st.name ? esc(st.name) : '—') + '</b></div><button data-p="name">Изменить</button></div></div>' +
-    '<div class="sec">Вид</div><div class="card"><div class="row"><span>Тема</span><div class="seg"><button data-th="light" class="' + (st.theme==='light'?'on':'') + '">Светлая</button><button data-th="dark" class="' + (st.theme==='dark'?'on':'') + '">Тёмная</button></div><span class="grow"></span><span>Шрифт кода</span><button data-fs="-1">A−</button><b id="fsv">' + st.fs + '</b><button data-fs="1">A+</button></div></div>' +
+    '<div class="sec">Вид</div><div class="card"><div class="themes">' + THEMES.map(t => '<button data-th="' + t[0] + '" class="' + (st.theme === t[0] ? 'on' : '') + '"><i class="dot" style="background:' + t[2] + '"></i>' + t[1] + '</button>').join('') + '</div><div class="row" style="margin-top:12px"><span class="grow"></span><span>Шрифт кода</span><button data-fs="-1">A−</button><b id="fsv">' + st.fs + '</b><button data-fs="1">A+</button></div></div>' +
     '<div class="sec">Запуск кода</div><div class="card"><div class="muted" style="margin-bottom:8px">C++ проверяется через сервис Compiler Explorer (нужен интернет), Python работает прямо в приложении. Python нужно один раз скачать (около 10 МБ), дальше он работает без сети.</div>' +
     '<div class="row"><span>C++:</span><div class="seg"><button data-rm="auto" class="' + (mode==='auto'?'on':'') + '">Авто</button><button data-rm="online" class="' + (mode==='online'?'on':'') + '">Только онлайн</button><button data-rm="offline" class="' + (mode==='offline'?'on':'') + '">Только офлайн</button></div></div>' +
     '<div class="row" style="margin-top:10px"><button data-p="py">⬇ Скачать Python для офлайна</button><span class="muted" id="pys">' + (Runner._py ? 'готов' : '') + '</span></div>' +
