@@ -142,6 +142,33 @@ const TIPS = [
   'Бинарный поиск по ответу работает, когда «если можно за x, то можно и за x+1».',
   'Перед ДП ответь на три вопроса: что такое состояние, как переходить, с чего начинать.'
 ];
+/* ===== скачать всё для офлайна: теория, школьное, контесты каталога ===== */
+async function downloadEverything(setText){
+  const r = { mat:0, sch:0, con:0, fail:0, skip:0 };
+  const cached = async f => { try { return !!(window.caches && await caches.match(f)); } catch (e) { return false; } };
+  const files = [];
+  for (const k of ['materials', 'school']) {
+    try { const idx = await fetchJSON(MATS[k].url); LS.set(MATS[k].ls, idx); S[MATS[k].key] = idx; idx.groups.forEach(g => g.items.forEach(i => files.push([k, i.file]))); }
+    catch (e) { r.fail++; }
+  }
+  await loadCatalog();
+  const have = id => S.contests.find(c => c.id === id);
+  const pend = S.catalog ? S.catalog.contests.filter(x => { const h = have(x.id); return !h || (h.version || 1) < x.version; }) : [];
+  const total = files.length + pend.length; let n = 0;
+  for (const [k, f] of files) {
+    setText('Скачиваю ' + (++n) + ' из ' + total + '…');
+    if (await cached(f)) { r.skip++; continue; }
+    try { const resp = await fetch(f, { cache:'no-cache' }); if (!resp.ok) throw new Error(resp.status); await resp.text(); r[k === 'school' ? 'sch' : 'mat']++; }
+    catch (e) { r.fail++; }
+  }
+  for (const c of pend) {
+    setText('Скачиваю ' + (++n) + ' из ' + total + ': ' + c.title + '…');
+    try { const pack = await fetchJSON(c.file); validatePack(pack); Object.assign(pack, { version:c.version, section:c.section, tags:c.tags, level:c.level, num:c.num }); await DB.put(pack); r.con++; }
+    catch (e) { r.fail++; }
+  }
+  await loadContests();
+  return r;
+}
 function renderHome(){
   const st = settings(), hr = new Date().getHours();
   const hello = hr < 5 ? 'Доброй ночи' : hr < 12 ? 'Доброе утро' : hr < 18 ? 'Добрый день' : 'Добрый вечер';
@@ -166,10 +193,22 @@ function renderHome(){
     tile('school','school','Школьное','Физика к региону, литература: краткие содержания') +
     tile('sandbox','code','Песочница','Быстро запусти C++ или Python на своих данных') +
     tile('profile','user','Профиль','Имя, тема, префикс, резервная копия') + '</div>' +
+    '<div class="card" style="margin-top:12px"><div class="row" style="align-items:center;gap:12px;flex-wrap:wrap"><button class="primary" id="dlEverything">⬇ Скачать всё для офлайна</button><span class="muted" id="dlEvSt" style="flex:1;min-width:160px">Теория, школьное и контесты из каталога. Уже скачанное пропускается.</span></div></div>' +
     '<div class="sec">Последние посылки</div><div class="card list">' +
     (recent.length ? recent.map(x => '<div class="it"><div class="grow"><b>' + esc(x.c.title) + '</b><div class="muted">задача ' + esc(x.s.pid) + ' · посылка №' + x.s.n + ' · ' + new Date(x.s.t).toLocaleString('ru-RU') + '</div></div>' +
       (x.s.local ? '<span class="badge' + (x.s.local.every(v => v === 'OK') ? ' ok' : '') + '">' + x.s.local.filter(v => v === 'OK').length + '/' + x.s.local.length + '</span>' : '') + '</div>').join('') : '<div class="empty">Пока пусто. Открой контест и реши первую задачу.</div>') + '</div>' +
     '<p class="muted" style="font-size:13px;margin-top:16px"><span class="badge' + (online ? ' ok' : '') + '">' + (online ? 'онлайн' : 'офлайн') + '</span> Приложение работает без интернета. Онлайн нужен только для проверки C++ и первой загрузки Python.</p></div>');
+  const dlb = app.querySelector('#dlEverything');
+  if (dlb) dlb.onclick = async () => {
+    const st = app.querySelector('#dlEvSt'); dlb.disabled = true;
+    try {
+      const r = await downloadEverything(t => { st.textContent = t; });
+      const parts = [];
+      if (r.mat) parts.push('теория: ' + r.mat); if (r.sch) parts.push('школьное: ' + r.sch); if (r.con) parts.push('контестов: ' + r.con);
+      st.textContent = (parts.length ? 'Скачано — ' + parts.join(', ') + '. ' : 'Новых файлов нет. ') + (r.skip ? 'Уже было: ' + r.skip + '. ' : '') + (r.fail ? 'Не удалось: ' + r.fail + '. Проверь интернет и нажми ещё раз.' : 'Теперь всё работает без интернета.');
+    } catch (e) { st.textContent = 'Не получилось. Проверь интернет и повтори.'; }
+    dlb.disabled = false;
+  };
   app.querySelector('.main').addEventListener('click', e => {
     const t = e.target.closest('[data-go]'); if (!t) return;
     if (t.dataset.go === 'resume') go({tab:'contests', cid:lastC.c.id, ct:'tasks', pid:null});
