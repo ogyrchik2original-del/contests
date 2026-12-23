@@ -24,11 +24,21 @@ const Sync = (() => {
   const on = () => !!LS.get('vc.sync.token', '');
   function schedule() { if (!on()) return; clearTimeout(timer); timer = setTimeout(() => run().catch(() => {}), 15000); }
 
+  let retryT = null, tries = 0;
+  function retry() { if (tries >= 5) return; clearTimeout(retryT); retryT = setTimeout(() => { tries++; run().then(() => { tries = 0; }).catch(() => {}); }, 20000 * (tries + 1)); }
+  window.addEventListener('online', () => { if (on()) { tries = 0; run().catch(() => {}); } });
+
   async function api(path, opt) {
     const c = cfg();
-    const res = await fetch('https://api.github.com' + path, Object.assign({}, opt, {
-      headers: Object.assign({ Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + c.token }, (opt && opt.headers) || {})
-    }));
+    let res;
+    try {
+      res = await fetch('https://api.github.com' + path, Object.assign({}, opt, {
+        headers: Object.assign({ Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + c.token }, (opt && opt.headers) || {})
+      }));
+    } catch (e) {
+      const err = new Error(navigator.onLine === false ? 'Нет интернета. Токен сохранён, синхронизация повторится сама, когда сеть появится.' : 'Не удалось связаться с GitHub (api.github.com): сеть моргнула, включён VPN или блокировщик. Токен в порядке, попробую снова автоматически.');
+      err.net = true; throw err;
+    }
     if (res.status === 401) throw new Error('Токен не подошёл (401). Проверь, что скопировал его целиком.');
     if (res.status === 403 || res.status === 429) throw new Error('GitHub просит подождать или у токена нет права gist (' + res.status + ').');
     if (res.status === 404) throw new Error('Не найдено (404). Проверь токен и право gist.');
@@ -109,7 +119,7 @@ const Sync = (() => {
       origSet('vc.sync.last', Date.now()); origSet('vc.sync.err', '');
       return { changed: changedLocal };
     } catch (e) {
-      applying = false; origSet('vc.sync.err', e.message || String(e)); throw e;
+      applying = false; origSet('vc.sync.err', e.message || String(e)); if (e.net) retry(); throw e;
     } finally { busy = false; }
   }
 
