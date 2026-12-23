@@ -44,8 +44,8 @@ const ck = (c,k) => 'vc.' + c.id + '.' + k;
 const contest = () => S.contests.find(c => c.id === S.cid);
 const subs = c => LS.get(ck(c,'subs'), []);
 const results = c => LS.get(ck(c,'results'), null);
-const startTs = c => LS.get(ck(c,'start'), null);
-const endTs = c => LS.get(ck(c,'end'), null);
+const startTs = c => LS.get(ck(c,'start'), 0) || null;
+const endTs = c => { const e = LS.get(ck(c,'end'), 0), s = startTs(c); return e && s && e >= s ? e : null; };   // 0 = нет (стирание тоже синхронизируется)
 const localRes = c => LS.get(ck(c,'local'), {});
 const today = () => { const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
 function mark(){ const d = LS.get('vc.days', []); const t = today(); if (d[d.length-1] !== t) { d.push(t); LS.set('vc.days', d.slice(-400)); } }
@@ -392,6 +392,7 @@ function cardHTML(x){
 
 /* ================= контест ================= */
 function renderContest(){
+  clearInterval(S.timerId);
   const c = contest(); if (!c) { S.cid = null; return render(); }
   if (!S.pid || !c.problems.some(p => p.id === S.pid)) S.pid = c.problems[0].id;
   shell(c.title, '<div class="cwrap"><div class="tabs" id="mt"><button data-tab="tasks">Задачи</button><button data-tab="subs">Посылки</button><button data-tab="results">Результаты</button></div><div class="cbody" id="cb"></div></div>',
@@ -399,7 +400,7 @@ function renderContest(){
   app.querySelectorAll('#mt button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.ct));
   app.querySelector('#mt').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { S.ct = b.dataset.tab; history.replaceState(snap(), ''); renderContest(); } };
   if (app.querySelector('#stb')) app.querySelector('#stb').onclick = () => {
-    if (startTs(c)) { if (confirm('Сбросить таймер?')) { LS.del(ck(c,'start')); LS.del(ck(c,'end')); } } else { LS.del(ck(c,'end')); LS.set(ck(c,'start'), Date.now()); }
+    if (startTs(c)) { if (confirm('Сбросить таймер?')) { LS.set(ck(c,'end'), 0); LS.set(ck(c,'start'), 0); } } else { LS.set(ck(c,'end'), 0); LS.set(ck(c,'start'), Date.now()); }
     tick();
   };
   if (app.querySelector('#fnb')) app.querySelector('#fnb').onclick = () => {
@@ -414,7 +415,7 @@ function renderContest(){
     if (f) f.style.display = s && !e ? '' : 'none';
     if (!s) { tm.textContent = ''; tm.classList.remove('over'); b.textContent = '▶ Начать'; return; }
     b.textContent = '⟲ Сброс';
-    if (e) { tm.textContent = 'завершён · ' + fmtDur(e - s); tm.classList.remove('over'); return; }
+    if (e) { const sp = c.duration ? Math.min(e - s, c.duration * 60000) : e - s; tm.textContent = 'завершён · ' + fmtDur(sp); tm.classList.remove('over'); return; }
     if (c.duration) { const left = c.duration * 60000 - (Date.now() - s); tm.textContent = left > 0 ? fmtDur(left) : 'время вышло'; tm.classList.toggle('over', left <= 0); }
     else tm.textContent = fmtDur(Date.now() - s);
   };
@@ -554,7 +555,7 @@ function renderResults(c){
   const s0 = startTs(c), e0 = endTs(c);
   const solved = c.problems.filter(p => { const x = lr[p.id]; return x && x.verdicts && x.verdicts.length && x.verdicts.every(v => v === 'OK') && !x.stopped; }).length;
   const loc = c.problems.reduce((t,p) => t + ((lr[p.id] && +lr[p.id].score) || 0), 0);
-  let html = '<div class="page">' + (e0 && s0 ? '<div class="card"><b>Контест завершён</b><div class="muted" style="margin-top:6px">Время: ' + fmtDur(e0 - s0) + (c.duration ? ' из ' + (c.duration % 60 ? c.duration + ' мин' : c.duration / 60 + ' ч') : '') + ' · полностью решено: ' + solved + ' из ' + c.problems.length + ' · баллы по проверке в приложении: ' + loc + ' / ' + max + '</div></div>' : '') + '<div class="sec" style="margin-top:4px">Проверка в приложении</div><table class="tb"><tr><th>Задача</th><th>Название</th><th>Баллы</th><th>Тесты</th></tr>' +
+  let html = '<div class="page">' + (e0 && s0 ? '<div class="card"><b>Контест завершён</b><div class="muted" style="margin-top:6px">Время: ' + fmtDur(c.duration ? Math.min(e0 - s0, c.duration * 60000) : e0 - s0) + (c.duration ? ' из ' + (c.duration % 60 ? c.duration + ' мин' : c.duration / 60 + ' ч') : '') + ' · полностью решено: ' + solved + ' из ' + c.problems.length + ' · баллы по проверке в приложении: ' + loc + ' / ' + max + '</div></div>' : '') + '<div class="sec" style="margin-top:4px">Проверка в приложении</div><table class="tb"><tr><th>Задача</th><th>Название</th><th>Баллы</th><th>Тесты</th></tr>' +
     c.problems.map(p => { const x = lr[p.id];
       return '<tr><td>' + esc(p.id) + '</td><td>' + esc(p.title) + '</td><td>' + (x && x.score != null ? '<b>' + x.score + '</b> / ' + x.max : '') + '</td><td>' + (x ? (x.stopped ? '<span class="chip CE">' + esc(x.stopped) + '</span>' : x.verdicts.map((v,i) => '<span class="chip ' + v + '" title="тест ' + (i+1) + '">' + v + '</span>').join('')) : '<span class="muted">не проверялась</span>') + '</td></tr>'; }).join('') + '</table>';
   if (r) {
