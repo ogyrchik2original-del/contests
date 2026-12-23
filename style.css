@@ -19,11 +19,11 @@
 [data-theme=forest]{--bg:#f1f6f0;--surface:#fff;--surface2:#e8f0e6;--fg:#16251a;--muted:#5a6f5e;--line:#d8e4d6;--accent:#15803d;--accent2:#0d9488;--code-bg:#eef4ec;--ed-bg:#fafdf9;--ed-gut:#e8f0e6;--ed-line:#d8e4d6}
 [data-theme=sunset]{--bg:#fdf3ee;--surface:#fff;--surface2:#fbe9e0;--fg:#2a1a16;--muted:#85675d;--line:#f2d9cd;--accent:#ea580c;--accent2:#db2777;--code-bg:#fdf0ea;--ed-bg:#fffaf7;--ed-gut:#fbe9e0;--ed-line:#f2d9cd}
 [data-theme=space]{--bg:#0a0a1c;--surface:#14142e;--surface2:#1e1e44;--fg:#e9e9fb;--muted:#a3a3cc;--line:#2c2c5a;--accent:#22d3ee;--accent2:#a78bfa;--code-bg:#0f0f26;--ed-bg:#0c0c22;--ed-gut:#12122e;--ed-fg:#dcdcf7;--ed-line:#2a2a56}
-[data-theme=newyear] body::before,[data-theme=newyear] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background-repeat:repeat;opacity:.6}
+[data-theme=newyear] body::before,[data-theme=newyear] body::after{content:"";position:fixed;left:0;right:0;top:-200px;bottom:0;pointer-events:none;z-index:50;background-repeat:repeat;will-change:transform;opacity:.6}
 [data-theme=newyear] body::before{background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 60px 90px,#fff,transparent),radial-gradient(3px 3px at 110px 20px,#fff,transparent),radial-gradient(2px 2px at 150px 130px,#fff,transparent),radial-gradient(3px 3px at 190px 60px,#fff,transparent);background-size:200px 200px;animation:snow1 16s linear infinite}
 [data-theme=newyear] body::after{background-image:radial-gradient(1.5px 1.5px at 40px 50px,#fff,transparent),radial-gradient(1.5px 1.5px at 120px 110px,#fff,transparent),radial-gradient(1.5px 1.5px at 80px 170px,#fff,transparent),radial-gradient(1.5px 1.5px at 170px 20px,#fff,transparent);background-size:140px 140px;animation:snow2 10s linear infinite;opacity:.4}
-@keyframes snow1{to{background-position:30px 200px}}
-@keyframes snow2{to{background-position:-20px 140px}}
+@keyframes snow1{to{transform:translate3d(0,200px,0)}}
+@keyframes snow2{to{transform:translate3d(0,140px,0)}}
 @media (prefers-reduced-motion:reduce){[data-theme=newyear] body::before,[data-theme=newyear] body::after{animation:none}}
 .themes{display:flex;flex-wrap:wrap;gap:8px}
 .themes button{display:flex;align-items:center;gap:7px;padding:7px 12px}
@@ -47,7 +47,7 @@
 #rprog{position:sticky;top:-16px;z-index:6;height:3px;margin:-16px -18px 14px;background:transparent}
 #rprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:0 3px 3px 0;transition:width .1s}
 /* атмосфера тем */
-[data-theme=forest] body::before,[data-theme=space] body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50}
+[data-theme=forest] body::before,[data-theme=space] body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;will-change:transform,opacity}
 [data-theme=forest] body::before{background-image:radial-gradient(2.5px 2.5px at 15% 20%,#fde68a,transparent),radial-gradient(2px 2px at 70% 35%,#fde68a,transparent),radial-gradient(2.5px 2.5px at 40% 70%,#fde68a,transparent),radial-gradient(2px 2px at 85% 80%,#fde68a,transparent),radial-gradient(2px 2px at 25% 90%,#fde68a,transparent);animation:glow 5s ease-in-out infinite}
 @keyframes glow{0%,100%{opacity:.15;transform:translateY(0)}50%{opacity:.85;transform:translateY(-12px)}}
 [data-theme=space] body::before{background-image:radial-gradient(1.5px 1.5px at 10% 15%,#fff,transparent),radial-gradient(1.5px 1.5px at 35% 60%,#a5f3fc,transparent),radial-gradient(2px 2px at 60% 25%,#fff,transparent),radial-gradient(1.5px 1.5px at 80% 70%,#ddd6fe,transparent),radial-gradient(1.5px 1.5px at 92% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 50% 90%,#fff,transparent);animation:twk 4s ease-in-out infinite}
@@ -290,3 +290,13 @@ svg.fig .fhi text,svg.fig .fhi2 text{fill:#1a1f2e}
 .tile{transition:transform .18s,box-shadow .18s,border-color .18s}
 .tile:hover{transform:translateY(-3px);border-color:var(--accent)}
 .stat b .num,.stat b .flame{font-size:inherit;color:inherit}
+
+/* режим «без эффектов»: нет анимаций, оверлеев и движущихся сцен */
+[data-fx=off] *,[data-fx=off] *::before,[data-fx=off] *::after{animation:none!important;transition:none!important}
+[data-fx=off] body::before,[data-fx=off] body::after{display:none!important}
+[data-fx=off][data-theme=light]{--scene:url(art/scene-light-static.svg)}
+[data-fx=off][data-theme=dark]{--scene:url(art/scene-dark-static.svg)}
+[data-fx=off][data-theme=newyear]{--scene:url(art/scene-newyear-static.svg)}
+[data-fx=off][data-theme=forest]{--scene:url(art/scene-forest-static.svg)}
+[data-fx=off][data-theme=sunset]{--scene:url(art/scene-sunset-static.svg)}
+[data-fx=off][data-theme=space]{--scene:url(art/scene-space-static.svg)}
