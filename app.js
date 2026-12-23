@@ -10,10 +10,11 @@ const IC = {
   book:'<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
   code:'<path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  school:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5M22 9v6"/>',
   dl:'<path d="M12 3v12M7 11l5 5 5-5M4 21h16"/>'
 };
 const ico = n => '<svg viewBox="0 0 24 24">' + IC[n] + '</svg>';
-const NAV = [['home','Главная','home'],['contests','Контесты','trophy'],['materials','Теория','book'],['sandbox','Песочница','code'],['profile','Профиль','user']];
+const NAV = [['home','Главная','home'],['contests','Контесты','trophy'],['materials','Теория','book'],['school','Школьное','school'],['sandbox','Песочница','code'],['profile','Профиль','user']];
 
 function snap(){ return {tab:S.tab, csec:S.csec, cid:S.cid, ct:S.ct, pid:S.pid, mid:S.mid}; }
 function go(patch, replace){
@@ -93,9 +94,14 @@ async function loadCatalog(){
   try { S.catalog = await fetchJSON('catalog.json'); LS.set('vc.catalog', S.catalog); }
   catch (e) { S.catalog = LS.get('vc.catalog', null); S.catalogErr = !S.catalog; }
 }
+const MATS = { materials:{ url:'materials/index.json', key:'matIdx', ls:'vc.matIdx', title:'Теория',
+    hello:'Выбери тему в списке слева. Всё, что ты открыл один раз, потом читается без интернета.' },
+  school:{ url:'school/index.json', key:'schIdx', ls:'vc.schIdx', title:'Школьное',
+    hello:'Школьные предметы: физика к региональному этапу и литература. Выбери раздел слева. Открытое один раз потом читается без интернета.' } };
 async function loadMatIdx(){
-  try { S.matIdx = await fetchJSON('materials/index.json'); LS.set('vc.matIdx', S.matIdx); }
-  catch (e) { S.matIdx = LS.get('vc.matIdx', null); }
+  const T = MATS[S.tab] || MATS.materials;
+  try { S[T.key] = await fetchJSON(T.url); LS.set(T.ls, S[T.key]); }
+  catch (e) { S[T.key] = LS.get(T.ls, null); }
 }
 
 /* ================= каркас ================= */
@@ -114,7 +120,7 @@ function render(){
   clearInterval(S.timerId); S.editor = null; S.sbEditor = null;
   applySettings();
   if (S.tab === 'contests' && S.cid) return renderContest();
-  ({ home:renderHome, contests:renderContests, materials:renderMaterials, sandbox:renderSandbox, profile:renderProfile }[S.tab] || renderHome)();
+  ({ home:renderHome, contests:renderContests, materials:renderMaterials, school:renderMaterials, sandbox:renderSandbox, profile:renderProfile }[S.tab] || renderHome)();
 }
 document.addEventListener('click', e => {
   const n = e.target.closest('[data-nav]');
@@ -157,6 +163,7 @@ function renderHome(){
     '<div class="sec">Разделы</div><div class="tiles">' +
     tile('contests','trophy','Контесты','Свои и из каталога, с таймером и проверкой') +
     tile('materials','book','Теория и шпаргалки','Конспекты к зачётам, частые ошибки, выбор структуры') +
+    tile('school','school','Школьное','Физика к региону, литература: краткие содержания') +
     tile('sandbox','code','Песочница','Быстро запусти C++ или Python на своих данных') +
     tile('profile','user','Профиль','Имя, тема, префикс, резервная копия') + '</div>' +
     '<div class="sec">Последние посылки</div><div class="card list">' +
@@ -505,10 +512,11 @@ function askName(first){
 
 /* ================= теория ================= */
 async function renderMaterials(){
-  if (!S.matIdx) { shell('Теория', '<div class="page"><div class="empty">Загружаю…</div></div>'); }
+  const T = MATS[S.tab] || MATS.materials;
+  if (!S[T.key]) { shell(T.title, '<div class="page"><div class="empty">Загружаю…</div></div>'); }
   await loadMatIdx();
-  const idx = S.matIdx;
-  if (!idx) { shell('Теория', '<div class="page"><div class="empty">Материалы пока недоступны. Открой раздел один раз с интернетом.</div></div>'); return; }
+  const idx = S[T.key];
+  if (!idx) { shell(T.title, '<div class="page"><div class="empty">Материалы пока недоступны. Открой раздел один раз с интернетом.</div></div>'); return; }
   const all = idx.groups.flatMap(g => g.items);
   let it = S.mid && all.find(i => i.id === S.mid);
   if (S.mid && !it) S.mid = null;
@@ -527,8 +535,8 @@ async function renderMaterials(){
   }).join('');
   const side = '<aside class="mt-side">' + tree + '<div class="mt-foot"><button data-all>⬇ Сохранить всё для офлайна</button><div class="muted" id="sv"></div></div></aside>';
   const body = '<section class="mt-body"><div class="reader" id="rd">' + (it ? '<div class="empty">Загружаю…</div>' :
-    '<div class="mt-hello"><h1>Теория</h1><p class="muted">Выбери тему в списке слева. Всё, что ты открыл один раз, потом читается без интернета.</p></div>') + '</div></section>';
-  shell(it ? it.title : 'Теория', '<div class="mt" data-show="' + (it ? 'body' : 'side') + '">' + side + body + '</div>');
+    '<div class="mt-hello"><h1>' + T.title + '</h1><p class="muted">' + T.hello + '</p></div>') + '</div></section>';
+  shell(it ? it.title : T.title, '<div class="mt" data-show="' + (it ? 'body' : 'side') + '">' + side + body + '</div>');
   const main = app.querySelector('#main');
   main.onclick = async e => {
     const g = e.target.closest('[data-g]');

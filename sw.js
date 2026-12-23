@@ -1,7 +1,7 @@
-const V = 'vc-v46';
+const V = 'vc-v47';
 const SHELL = ['./', './index.html', './style.css', './data.js', './highlight.js', './core.js', './sync.js', './runner.js', './app.js', './compiler.js',
-  './manifest.webmanifest', './icon-192.png', './icon-512.png', './materials/index.json', './catalog.json'];
-const FRESH = /\/(catalog\.json|materials\/|contests\/|compiler\.js)/;   // сначала сеть, при отказе кэш
+  './manifest.webmanifest', './icon-192.png', './icon-512.png', './materials/index.json', './school/index.json', './catalog.json'];
+const FRESH = /\/(catalog\.json|materials\/|school\/|contests\/|compiler\.js)/;   // сначала сеть, при отказе кэш
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
