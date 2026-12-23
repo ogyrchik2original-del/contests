@@ -172,6 +172,36 @@ async function downloadEverything(setText){
   await loadContests();
   return r;
 }
+/* ===== живые детали: конфетти, счётчики, прогресс чтения ===== */
+const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function celebrate(){
+  if (reduceMotion()) return;
+  const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:200';
+  const W = cv.width = innerWidth, Hh = cv.height = innerHeight; document.body.appendChild(cv);
+  const g = cv.getContext('2d'), cs = getComputedStyle(document.documentElement);
+  const cols = [cs.getPropertyValue('--accent'), cs.getPropertyValue('--accent2'), '#fbbf24', '#34d399', '#f472b6', '#60a5fa'].map(c => c.trim() || '#4f6df5');
+  const P = Array.from({ length:140 }, () => ({ x:W / 2 + (Math.random() - .5) * 60, y:Hh * .65, vx:(Math.random() - .5) * 13, vy:-6 - Math.random() * 11, r:3 + Math.random() * 4, c:cols[Math.random() * cols.length | 0], a:Math.random() * 6.28, w:(Math.random() - .5) * .4 }));
+  const t0 = performance.now();
+  (function step(now){
+    const t = now - t0; g.clearRect(0, 0, W, Hh);
+    P.forEach(p => { p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.w; g.save(); g.globalAlpha = Math.max(0, 1 - t / 2300); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); g.restore(); });
+    if (t < 2300) requestAnimationFrame(step); else cv.remove();
+  })(t0);
+}
+function countUp(root){
+  if (reduceMotion()) return;
+  root.querySelectorAll('.num').forEach(el => {
+    const to = +el.textContent; if (!(to > 0)) return;
+    const t0 = performance.now(), D = 700;
+    (function tick(now){ const k = Math.min(1, (now - t0) / D); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1 && el.isConnected) requestAnimationFrame(tick); else el.textContent = to; })(t0);
+  });
+}
+function readProgress(){
+  const sc = document.querySelector('.mt-body'), rd = document.querySelector('#rd'); if (!sc || !rd) return;
+  let bar = document.querySelector('#rprog'); if (!bar) { bar = document.createElement('div'); bar.id = 'rprog'; bar.innerHTML = '<i></i>'; sc.prepend(bar); }
+  const upd = () => { if (!bar.isConnected) return; const k = sc.scrollHeight - sc.clientHeight; bar.firstChild.style.width = (k > 0 ? Math.min(100, sc.scrollTop / k * 100) : 0) + '%'; };
+  sc.onscroll = upd; upd();
+}
 function renderHome(){
   const st = settings(), hr = new Date().getHours();
   const hello = hr < 5 ? 'Доброй ночи' : hr < 12 ? 'Доброе утро' : hr < 18 ? 'Добрый день' : 'Добрый вечер';
@@ -184,11 +214,11 @@ function renderHome(){
   const nContests = S.contests.length;
   const online = navigator.onLine;
   shell('Контесты', '<div class="page">' +
-    '<div class="hero"><div class="hello">' + hello + (st.name ? ', ' + esc(st.name) : '') + '!</div>' +
+    '<div class="scene" aria-hidden="true"></div><div class="hero"><div class="hello">' + hello + (st.name ? ', ' + esc(st.name) : '') + '!</div>' +
     '<div class="sub">Готовься к олимпиадам по-настоящему: условия как на этапах ВсОШ, умный редактор, проверка на тестах и теория в одном месте.</div>' +
     '<button class="cta" data-go="' + (lastC && lastC.t ? 'resume' : 'contests') + '">' + (lastC && lastC.t ? 'Продолжить: ' + esc(lastC.c.title) : 'Выбрать контест') + '</button></div>' +
-    '<div class="stats"><div class="stat"><b>' + streak() + '</b><span>дней подряд</span></div><div class="stat"><b>' + solvedCount() + '</b><span>задач решено на все тесты</span></div>' +
-    '<div class="stat"><b>' + allSubs.length + '</b><span>посылок сохранено</span></div><div class="stat"><b>' + nContests + '</b><span>контестов на устройстве</span></div></div>' +
+    '<div class="stats"><div class="stat"><b>' + (streak() > 0 ? '<span class="flame">🔥</span>' : '') + '<span class="num">' + streak() + '</span></b><span>дней подряд</span></div><div class="stat"><b><span class="num">' + solvedCount() + '</span></b><span>задач решено на все тесты</span></div>' +
+    '<div class="stat"><b><span class="num">' + allSubs.length + '</span></b><span>посылок сохранено</span></div><div class="stat"><b><span class="num">' + nContests + '</span></b><span>контестов на устройстве</span></div></div>' +
     '<div class="card tip"><div class="ico">💡</div><div><b>Совет дня</b><div class="muted">' + esc(tip) + '</div></div></div>' +
     '<div class="sec">Разделы</div><div class="tiles">' +
     tile('contests','trophy','Контесты','Свои и из каталога, с таймером и проверкой') +
@@ -201,6 +231,7 @@ function renderHome(){
     (recent.length ? recent.map(x => '<div class="it"><div class="grow"><b>' + esc(x.c.title) + '</b><div class="muted">задача ' + esc(x.s.pid) + ' · посылка №' + x.s.n + ' · ' + new Date(x.s.t).toLocaleString('ru-RU') + '</div></div>' +
       (x.s.local ? '<span class="badge' + (x.s.local.every(v => v === 'OK') ? ' ok' : '') + '">' + x.s.local.filter(v => v === 'OK').length + '/' + x.s.local.length + '</span>' : '') + '</div>').join('') : '<div class="empty">Пока пусто. Открой контест и реши первую задачу.</div>') + '</div>' +
     '<p class="muted" style="font-size:13px;margin-top:16px"><span class="badge' + (online ? ' ok' : '') + '">' + (online ? 'онлайн' : 'офлайн') + '</span> Приложение работает без интернета. Онлайн нужен только для проверки C++ и первой загрузки Python.</p></div>');
+  countUp(app);
   const dlb = app.querySelector('#dlEverything');
   if (dlb) dlb.onclick = async () => {
     const st = app.querySelector('#dlEvSt'); dlb.disabled = true;
@@ -467,7 +498,7 @@ async function runCheck(c, p, lang){
   lr[p.id] = { verdicts:res.verdicts, stopped:res.stopped, t:Date.now(), lang, score:scr ? scr.score : null, max:scr ? scr.max : null }; LS.set(ck(c,'local'), lr);
   S.lastCheck = { cid:c.id, pid:p.id, code, verdicts:res.verdicts, stopped:res.stopped };
   const mk = app.querySelector('#pt button.on .mk');
-  if (mk && !res.stopped && res.verdicts.length && res.verdicts.every(v => v === 'OK')) mk.textContent = '✓';
+  if (mk && !res.stopped && res.verdicts.length && res.verdicts.every(v => v === 'OK')) { mk.textContent = '✓'; celebrate(); }
 }
 function saveSubmission(c, p, lang){
   const code = S.editor.getValue(), list = subs(c), s = startTs(c);
@@ -603,6 +634,7 @@ async function renderMaterials(){
     rd.innerHTML = '<button class="mt-back" data-tree>← Все темы</button><div class="mt-crumb">' + esc(grp.title) + (it.sub ? ' · ' + esc(it.sub) : '') + '</div><h1 class="mt-h1">' + esc(it.title) + '</h1>' + html +
       '<div class="mt-nav">' + (prev ? '<button data-m="' + esc(prev.id) + '">← ' + esc(prev.title) + '</button>' : '<span></span>') + (next ? '<button class="primary" data-m="' + esc(next.id) + '">' + esc(next.title) + ' →</button>' : '<span></span>') + '</div>' +
       '<div class="row" style="margin-top:14px"><button data-done>' + (read[it.id] ? '✓ Прочитано' : 'Отметить как прочитанное') + '</button></div>';
+    readProgress();
     rd.querySelectorAll('.mbox.code pre').forEach(p => { p.innerHTML = highlight(p.textContent, 'cpp'); });
     const bodyEl = main.querySelector('.mt-body'); if (bodyEl) bodyEl.scrollTop = 0;
     const act = main.querySelector('.mt-it.on'); if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
