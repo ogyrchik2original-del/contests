@@ -255,7 +255,7 @@ pre.codeview{background:var(--ed-bg);color:var(--ed-fg);border:1px solid var(--l
 .mt-body{overflow:auto;padding:16px 18px 50px;min-height:0}
 .mt[data-show=side] .mt-body{display:none}
 .mt[data-show=body] .mt-side{display:none}
-@media(min-width:900px){.mt{grid-template-columns:320px minmax(0,1fr)}.mt[data-show] .mt-side,.mt[data-show] .mt-body{display:block}.mt-back{display:none!important}}
+@media(min-width:900px){.mt[data-show=side] .mt-side{width:100%;max-width:760px;margin:0 auto;border-right:0;background:none}.mt[data-show=body] .mt-body{padding:22px max(18px,calc((100% - 820px)/2)) 60px}}
 .mt-gh{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;font-weight:800;font-size:16px;padding:10px 8px;border-radius:10px}
 .mt-gh:hover{background:var(--surface2)}
 .mt-arr{display:inline-block;transition:.15s;color:var(--muted);font-size:13px}

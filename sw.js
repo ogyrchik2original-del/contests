@@ -1,4 +1,4 @@
-const V = 'vc-v57';
+const V = 'vc-v58';
 const SHELL = ['./', './index.html', './style.css', './data.js', './highlight.js', './core.js', './sync.js', './runner.js', './app.js', './compiler.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './materials/index.json', './school/index.json', './catalog.json', './art/scene-light.svg', './art/scene-dark.svg', './art/scene-newyear.svg', './art/scene-forest.svg', './art/scene-sunset.svg', './art/scene-space.svg', './art/scene-light-static.svg', './art/scene-dark-static.svg', './art/scene-newyear-static.svg', './art/scene-forest-static.svg', './art/scene-sunset-static.svg', './art/scene-space-static.svg'];
 const FRESH = /\/(catalog\.json|materials\/|school\/|contests\/|compiler\.js)/;   // сначала сеть, при отказе кэш
