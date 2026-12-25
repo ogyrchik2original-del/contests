@@ -30,17 +30,35 @@
     ['cdn.jsdelivr', 'https://cdn.jsdelivr.net/gh/' + REF], ['raw.github', 'https://raw.githubusercontent.com/' + REF.replace('@', '/')]];
   let best = 0;                                  // источник, который сработал последним
   const partKey = h => BASE + 'p/' + h + '.bin';
-  async function grab(url, size, hash) {
-    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 40000);   // зависшее соединение не ждём вечно
+  // ждём не общее время, а тишину: медленная, но живая загрузка не обрывается
+  async function grab(url, size, hash, idle, outer) {
+    const ac = new AbortController(); let t, quiet = false;
+    const arm = () => { clearTimeout(t); t = setTimeout(() => { quiet = true; ac.abort(); }, idle || 12000); };
+    if (outer) outer.push(ac);
+    arm();
     try {
       const res = await fetch(url, { cache: 'no-store', signal: ac.signal });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      const b = await res.arrayBuffer();
+      arm();
+      const b = new Uint8Array(size); let n = 0;
+      if (res.body && res.body.getReader) {
+        const rd = res.body.getReader();
+        for (;;) { const x = await rd.read(); if (x.done) break; arm(); if (n + x.value.length > size) throw new Error('файл повреждён'); b.set(x.value, n); n += x.value.length; }
+      } else { const a = new Uint8Array(await res.arrayBuffer()); n = a.length; if (n === size) b.set(a); }
       const d = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');
-      if (b.byteLength !== size || !d.startsWith(hash)) throw new Error('файл повреждён');
+      if (n !== size || !d.startsWith(hash)) throw new Error('файл повреждён');
       return b;
-    } catch (e) { throw new Error(ac.signal.aborted ? 'нет ответа 40 с' : e.message); }
+    } catch (e) { throw new Error(quiet ? 'сервер молчит' : e.message); }
     finally { clearTimeout(t); }
+  }
+  // самый маленький кусочек просим сразу у всех источников: кто первый ответил, с того и качаем
+  function probe() {
+    const p = Object.values(PARTS).flat().reduce((a, x) => x[1] < a[1] ? x : a), acs = [];
+    return new Promise((res, rej) => {
+      const errs = []; let left = SRC.length;
+      SRC.forEach((s, i) => grab(s[1] + p[0] + '.bin', p[1], p[0], 20000, acs).then(() => { best = i; res(s[0]); acs.forEach((a, k) => { if (k !== i) a.abort(); }); },
+        e => { errs.push(s[0] + ' — ' + e.message); if (!--left) rej(new Error('ни один сервер не отвечает, нужна другая сеть или VPN. ' + errs.join('; '))); }));
+    });
   }
   async function getPart(c, [hash, size]) {
     if (await c.match(partKey(hash))) return;
@@ -67,6 +85,7 @@
       for (const f of FILES) if (!(await c.match(BASE + f))) need.push(f);
       const queue = need.flatMap(f => PARTS[f]), total = queue.reduce((a, p) => a + p[1], 0) / 1048576;
       let got = 0, fail = null;
+      if (total) { await probe(); if (onProgress) onProgress(0, total); }
       const lane = async () => {
         while (queue.length && !fail) {
           const p = queue.shift();

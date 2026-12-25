@@ -729,7 +729,15 @@ function renderProfile(){
     if (p === 'name') askName(false);
     if (p === 'sv') { LS.set('vc.prefix', main.querySelector('#px').value); toast('Префикс сохранён'); }
     if (p === 'rs') { LS.set('vc.prefix', DEFAULT_PREFIX); main.querySelector('#px').value = DEFAULT_PREFIX; }
-    if (p === 'cc') { const s = main.querySelector('#ccs'); try { await window.VC_COMPILER.install((g, n) => { s.textContent = g < n ? 'скачано ' + g.toFixed(1) + ' из ' + n.toFixed(1) + ' МБ…' : 'распаковываю и проверяю…'; }); renderProfile(); } catch (err) { s.textContent = 'не вышло: ' + err.message; } }
+    if (p === 'cc') {
+      const s = main.querySelector('#ccs'); t.disabled = true; s.textContent = 'ищу доступный сервер, до 20 секунд…';
+      try {
+        if (!window.VC_COMPILER) throw new Error('приложение обновилось не полностью, закрой его и открой снова');
+        if (!window.caches || !window.isSecureContext) throw new Error('браузер не даёт сохранять файлы. Открой сайт в обычной, не приватной вкладке');
+        await window.VC_COMPILER.install((g, n) => { s.textContent = g < n ? 'скачано ' + g.toFixed(1) + ' из ' + n.toFixed(1) + ' МБ…' : 'распаковываю и проверяю, до минуты…'; });
+        renderProfile();
+      } catch (err) { t.disabled = false; s.textContent = 'не вышло: ' + (err && err.message || err); }
+    }
     if (p === 'ccdel') { await window.VC_COMPILER.remove(); renderProfile(); }
     if (p === 'py') { const s = main.querySelector('#pys'); try { await Runner.pyLoad(m => { s.textContent = m; }); s.textContent = 'готов, работает без интернета'; } catch (err) { s.textContent = err.message; } }
     if (p === 'exp') {
