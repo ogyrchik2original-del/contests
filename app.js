@@ -684,12 +684,14 @@ function renderSandbox(){
 
 /* ================= профиль ================= */
 function renderProfile(){
-  const st = settings();
+  const st = settings(), mode = Runner.mode();
   shell('Профиль', '<div class="page" style="max-width:760px"><div class="card"><div class="row"><div class="grow"><div class="muted">Имя</div><b style="font-size:20px">' + (st.name ? esc(st.name) : '—') + '</b></div><button data-p="name">Изменить</button></div></div>' +
     '<div class="sec">Вид</div><div class="card"><div class="themes">' + THEMES.map(t => '<button data-th="' + t[0] + '" class="' + (st.theme === t[0] ? 'on' : '') + '"><i class="dot" style="background:' + t[2] + '"></i>' + t[1] + '</button>').join('') + '</div><div class="row" style="margin-top:12px"><span class="grow"></span><span>Шрифт кода</span><button data-fs="-1">A−</button><b id="fsv">' + st.fs + '</b><button data-fs="1">A+</button></div><div class="row" style="margin-top:12px"><span class="grow">Эффекты (анимации, снег, конфетти)</span><button data-fx="1">' + (st.fx === 'off' ? 'Выкл' : 'Вкл') + '</button></div></div>' +
     '<div class="sec">Запуск кода</div><div class="card"><div class="muted" style="margin-bottom:8px">C++ проверяется через сервис Compiler Explorer (нужен интернет), Python работает прямо в приложении. Python нужно один раз скачать (около 10 МБ), дальше он работает без сети.</div>' +
+    '<div class="row"><span>C++:</span><div class="seg"><button data-rm="auto" class="' + (mode==='auto'?'on':'') + '">Авто</button><button data-rm="online" class="' + (mode==='online'?'on':'') + '">Только онлайн</button><button data-rm="offline" class="' + (mode==='offline'?'on':'') + '">Только офлайн</button></div></div>' +
     '<div class="row" style="margin-top:10px"><button data-p="py">⬇ Скачать Python для офлайна</button><span class="muted" id="pys">' + (Runner._py ? 'готов' : '') + '</span></div>' +
-    '</div>' +
+    '<div class="row" style="margin-top:10px">' + (Runner.hasCppOffline() ? '<span>Офлайн-компилятор C++: <b style="color:var(--ok)">установлен</b></span><button data-p="ccdel">Удалить</button>' : '<button data-p="cc">⬇ Скачать офлайн-компилятор C++ (≈60 МБ)</button>') + '<span class="muted" id="ccs"></span></div>' +
+    '<div class="muted" style="margin-top:6px;font-size:13px">Это clang 8 внутри браузера: после скачивания C++ проверяется без интернета. Он медленнее онлайн-сервиса, а лимит на тест — 10 секунд. Режим «Авто» сам берёт его, если он установлен.</div></div>' +
     '<div class="sec">Префикс кода</div><div class="card"><div class="muted">Вставляется в начало нового решения на C++.</div><textarea id="px" class="stdin" style="width:100%;min-height:200px;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface);font:12px/1.4 Consolas,Menlo,monospace"></textarea><div class="row" style="margin-top:8px"><button class="primary" data-p="sv">Сохранить</button><button data-p="rs">Стандартный</button></div></div>' +
     '<div class="sec">Синхронизация между устройствами</div><div class="card" id="syncc"></div>' +
     '<div class="sec">Резервная копия</div><div class="card"><div class="muted" style="margin-bottom:8px">Все данные лежат в этом браузере. Сохрани копию, если меняешь телефон или чистишь браузер.</div><div class="row"><button data-p="exp">Скачать копию</button><button data-p="imp">Загрузить копию</button><input type="file" id="bf" accept=".json" style="display:none"></div></div>' +
@@ -713,6 +715,7 @@ function renderProfile(){
     if (t.dataset.th) { LS.set('vc.theme', t.dataset.th); render(); }
     if (t.dataset.fx) { LS.set('vc.fx', settings().fx === 'off' ? 'on' : 'off'); applySettings(); render(); }
     if (t.dataset.fs) { const v = Math.min(22, Math.max(11, settings().fs + +t.dataset.fs)); LS.set('vc.fs', v); main.querySelector('#fsv').textContent = v; applySettings(); }
+    if (t.dataset.rm) { LS.set('vc.runner', t.dataset.rm); renderProfile(); }
     if (t.dataset.sy) {
       const y = t.dataset.sy, st = main.querySelector('#sys');
       if (y === 'off') { if (confirm('Отключить синхронизацию на этом устройстве? Данные в Gist останутся.')) { Sync.disconnect(); syncCard(); } return; }
@@ -726,6 +729,8 @@ function renderProfile(){
     if (p === 'name') askName(false);
     if (p === 'sv') { LS.set('vc.prefix', main.querySelector('#px').value); toast('Префикс сохранён'); }
     if (p === 'rs') { LS.set('vc.prefix', DEFAULT_PREFIX); main.querySelector('#px').value = DEFAULT_PREFIX; }
+    if (p === 'cc') { const s = main.querySelector('#ccs'); try { await window.VC_COMPILER.install((i, n, f) => { s.textContent = 'скачано ' + i + ' из ' + n + ' (' + f + ')…'; }); renderProfile(); } catch (err) { s.textContent = 'не вышло: ' + err.message; } }
+    if (p === 'ccdel') { await window.VC_COMPILER.remove(); renderProfile(); }
     if (p === 'py') { const s = main.querySelector('#pys'); try { await Runner.pyLoad(m => { s.textContent = m; }); s.textContent = 'готов, работает без интернета'; } catch (err) { s.textContent = err.message; } }
     if (p === 'exp') {
       const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('vc.')) ls[k] = localStorage.getItem(k); }
