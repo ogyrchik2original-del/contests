@@ -25,8 +25,6 @@ json.dumps({'out': _out.getvalue(), 'err': _err.getvalue(), 'ok': _ok})
 
 const Runner = {
   _py: null, _pyLoading: null,
-  mode(){ return LS.get('vc.runner', 'auto'); },           // auto | online | offline
-  hasCppOffline(){ return !!(window.VC_COMPILER && window.VC_COMPILER.installed()); },
 
   /* ---------- C++ через Compiler Explorer ---------- */
   async ceCompilerId(){
@@ -89,38 +87,7 @@ const Runner = {
     try { j = await res.json(); } catch (e) { return { kind: 'ERR', message: 'Непонятный ответ сервиса компиляции' }; }
     return this.parseCE(j, t0);
   },
-  async runCpp(code, stdin, onStatus){
-    const mode = this.mode();
-    if (this.hasCppOffline() && mode !== 'online') {
-      // long double в офлайн-компиляторе считается с точностью double, поэтому в «Авто» такой код идёт онлайн
-      const risky = /long\s+double|__float128/.test(code);
-      if (mode === 'auto' && risky && navigator.onLine !== false) {
-        const r = await this.runCppOnline(code, stdin, onStatus);
-        if (r.kind !== 'ERR') return r;
-      }
-      const t0 = Date.now();
-      let res = null;
-      try {
-        const r = await window.VC_COMPILER.run(code, stdin);
-        if (r.compileError) res = { kind: 'CE', message: r.compileError + (/exceptions disabled/.test(r.compileError) ? '\n\nПодсказка: в офлайн-компиляторе нет try/catch/throw. Перепиши без исключений (или включи режим «Авто» с интернетом).' : ''), ms: Date.now() - t0 };
-        else if (r.ok === false && /Превышено время/.test(r.stderr || '')) res = { kind: 'TL', stdout: '', stderr: '', message: r.stderr, ms: Date.now() - t0 };
-        else res = { kind: r.ok === false ? 'RE' : 'OK', stdout: r.stdout || '', stderr: r.stderr || '', message: '', ms: Date.now() - t0 };
-      } catch (e) {
-        if (mode === 'offline') return { kind: 'ERR', message: 'Ошибка офлайн-компилятора: ' + e };
-      }
-      if (res) {
-        // в «Авто» подозрительные результаты офлайна перепроверяем онлайн (если есть сеть)
-        const doubt = res.kind === 'CE' || (res.kind === 'RE' && /Maximum call stack|unreachable|memory/i.test(res.stderr || ''));
-        if (mode === 'auto' && doubt && navigator.onLine !== false) {
-          const r = await this.runCppOnline(code, stdin, onStatus);
-          if (r.kind !== 'ERR') return r;
-        }
-        return res;
-      }
-    }
-    if (mode === 'offline') return { kind: 'ERR', message: 'Офлайн-компилятор C++ не подключён. Переключи режим на «Авто» в профиле.' };
-    return this.runCppOnline(code, stdin, onStatus);
-  },
+  runCpp(code, stdin, onStatus){ return this.runCppOnline(code, stdin, onStatus); },
 
   /* ---------- Python через Pyodide ---------- */
   async pyLoad(onStatus){
@@ -181,3 +148,6 @@ const Runner = {
     return { verdicts, details, stopped, message };
   }
 };
+
+// офлайн-компилятор C++ убран: чистим его остатки на устройстве
+try { localStorage.removeItem('vcx.cc'); if (window.caches) caches.delete('vc-wasmcc-v1'); } catch (e) {}
