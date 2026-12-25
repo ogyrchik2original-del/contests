@@ -147,11 +147,13 @@ function createEditor(host, opts){
   const SN=lang==='py'?PY_SNIPS:SNIPS, WD=lang==='py'?PY_WORDS:WORDS;
   let curSug=[];
 
+  let inIns=false;
   function ins(text){
-    ta.focus();
+    ta.focus(); inIns=true;
     let ok=false;
     try{ok=document.execCommand('insertText',false,text);}catch(e){}
     if(!ok){const s=ta.selectionStart,e=ta.selectionEnd;ta.setRangeText(text,s,e,'end');ta.dispatchEvent(new Event('input',{bubbles:true}));}
+    inIns=false;
   }
   function lineNums(){
     const n=ta.value.split('\n').length;
@@ -199,8 +201,15 @@ function createEditor(host, opts){
     if(caretOff>=0){const p=cw.start+caretOff;ta.setSelectionRange(p,p);}
     renderSug();
   }
-  function paint(){ hlc.innerHTML=highlight(ta.value,lang)+'\n'; }
-  function sync(){ hlc.style.transform='translate('+(-ta.scrollLeft)+'px,'+(-ta.scrollTop)+'px)'; gut.scrollTop=ta.scrollTop; }
+  const esc2=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  function paint(){ try{ hlc.innerHTML=highlight(ta.value,lang)+'\n'; }catch(e){ hlc.innerHTML=esc2(ta.value)+'\n'; } }
+  function sync(){ const x=Math.max(0,ta.scrollLeft),y=Math.max(0,ta.scrollTop); hlc.style.transform='translate('+(-x)+'px,'+(-y)+'px)'; gut.scrollTop=y; }
+  // страховка: текст в textarea прозрачный, его показывает подсветка; если слой разошёлся с текстом или сдвинулся (прокрутка/клавиатура на телефоне), чиним сразу
+  function verify(){
+    if(hlc.textContent!==ta.value+'\n') paint();
+    lineNums(); sync();
+  }
+  const later=()=>{ requestAnimationFrame(()=>{ verify(); requestAnimationFrame(verify); }); };
   function changed(){
     lineNums(); paint(); sync(); renderSug();
     clearTimeout(changed._t);
@@ -212,7 +221,9 @@ function createEditor(host, opts){
       if(opts.onChange) opts.onChange(ta.value);
     },250);
   }
-  ta.addEventListener('input',changed);
+  ta.addEventListener('input',()=>{ changed(); later(); });
+  ta.addEventListener('focus',later); ta.addEventListener('keyup',later); ta.addEventListener('blur',later);
+  window.addEventListener('resize',later); if(window.visualViewport) window.visualViewport.addEventListener('resize',later);
   ta.addEventListener('click',renderSug);
   ta.addEventListener('keyup',e=>{if(e.key.startsWith('Arrow'))renderSug();});
   ta.addEventListener('scroll',sync);
@@ -223,7 +234,7 @@ function createEditor(host, opts){
     }
   });
   ta.addEventListener('beforeinput',e=>{
-    if(e.isComposing) return;
+    if(e.isComposing||inIns) return;
     const v=ta.value,s=ta.selectionStart,en=ta.selectionEnd;
     if(e.inputType==='insertText'&&e.data&&e.data.length===1){
       const ch=e.data,next=v[en]||'',prev=v[s-1]||'';
