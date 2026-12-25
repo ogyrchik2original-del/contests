@@ -48,6 +48,15 @@
     tl: 10000,
   };
 
+  // если кэш компилятора пропал (очистка браузера, старая версия), честно сбрасываем отметку «скачан»
+  (async () => {
+    if (!installed() || !window.caches) return;
+    try {
+      const c = await caches.open(CACHE);
+      for (const f of FILES) if (!(await c.match(BASE + f))) { localStorage.removeItem(KEY); return; }
+    } catch (e) {}
+  })();
+
   let chain = Promise.resolve();
   function run(code, stdin) { const p = chain.then(() => run1(code, stdin)); chain = p.catch(() => {}); return p; }
   async function run1(code, stdin) {
