@@ -49,6 +49,7 @@ const Runner = {
   parseCE(j, t0){
     const txt = arr => (arr || []).map(x => (x && x.text !== undefined ? x.text : String(x))).join('\n');
     const ms = Date.now() - t0;
+    if (j.stderr) j.stderr = j.stderr.map(x => ({ text: CE.clean(x && x.text !== undefined ? x.text : x) }));
     const b = j.buildResult || {};
     if (b.code !== undefined && b.code !== 0) {
       return { kind: 'CE', stdout: '', stderr: '', message: (txt(b.stderr) || txt(b.stdout) || 'Ошибка компиляции'), ms };

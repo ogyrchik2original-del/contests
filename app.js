@@ -128,6 +128,8 @@ function render(){
   ({ home:renderHome, contests:renderContests, materials:renderMaterials, school:renderMaterials, sandbox:renderSandbox, profile:renderProfile }[S.tab] || renderHome)();
 }
 document.addEventListener('click', e => {
+  const ln = e.target.closest('.celn');
+  if (ln) { const ed = S.tab === 'sandbox' ? S.sbEditor : S.editor; if (ed) ed.gotoLine(+ln.dataset.line, +ln.dataset.col); return; }
   const n = e.target.closest('[data-nav]');
   if (n) { go({tab:n.dataset.nav, cid:null, mid:null}); return; }
   const b = e.target.closest('[data-act="back"]');
@@ -471,7 +473,7 @@ async function runSamples(c, p, lang){
     showRun(html + '<div class="muted">Пример ' + (i+1) + '…</div>');
     const s = p.samples[i];
     const r = await Runner.run(lang, code, s.in, m => showRun(html + '<div class="muted">' + esc(m) + '</div>'));
-    if (r.kind === 'CE') { html += '<div><span class="chip CE">CE</span> ошибка компиляции<pre>' + esc(r.message) + '</pre></div>'; break; }
+    if (r.kind === 'CE') { html += CE.html(r.message, code); break; }
     if (r.kind === 'ERR') { html += '<div><span class="chip CE">!</span> ' + esc(r.message) + '</div>'; break; }
     const ok = r.kind === 'OK' && Runner.same(r.stdout, s.out), v = r.kind === 'OK' ? (ok ? 'OK' : 'WA') : r.kind;
     html += '<div><span class="chip ' + v + '">' + v + '</span> Пример ' + (i+1) + (r.ms ? ' · ' + r.ms + ' мс' : '') +
@@ -491,7 +493,7 @@ async function runCheck(c, p, lang){
   const code = S.editor.getValue(); mark();
   const res = await Runner.check(lang, code, tests, (i, n) => showRun('<div class="muted">Тест ' + (i+1) + ' из ' + n + '…</div>'));
   let html = '';
-  if (res.stopped === 'CE') html = '<div><span class="chip CE">CE</span> ошибка компиляции<pre>' + esc(res.message) + '</pre></div>';
+  if (res.stopped === 'CE') html = CE.html(res.message, code);
   else if (res.stopped === 'ERR') html = '<div><span class="chip CE">!</span> ' + esc(res.message) + '</div>';
   else {
     const okN = res.verdicts.filter(v => v === 'OK').length;
@@ -675,7 +677,7 @@ function renderSandbox(){
     so.innerHTML = '<span class="muted">Запускаю…</span>';
     const r = await Runner.run(lang, S.sbEditor.getValue(), main.querySelector('#si').value, m => { so.innerHTML = '<span class="muted">' + esc(m) + '</span>'; });
     let h = '';
-    if (r.kind === 'CE') h = '<span class="chip CE">CE</span> ошибка компиляции<pre>' + esc(r.message) + '</pre>';
+    if (r.kind === 'CE') h = CE.html(r.message, S.sbEditor.getValue());
     else if (r.kind === 'ERR') h = '<span class="chip CE">!</span> ' + esc(r.message);
     else h = '<span class="chip ' + r.kind + '">' + r.kind + '</span>' + (r.ms ? ' ' + r.ms + ' мс' : '') + (r.message ? ' · ' + esc(r.message) : '') + '<pre>' + esc(r.stdout || '') + '</pre>' + (r.stderr ? '<div class="muted">stderr</div><pre>' + esc(r.stderr) + '</pre>' : '');
     so.innerHTML = h; go_.disabled = false;

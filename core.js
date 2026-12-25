@@ -287,6 +287,11 @@ function createEditor(host, opts){
     getValue:()=>ta.value,
     setValue(v){ta.value=v;changed();},
     focus:()=>ta.focus(),
+    gotoLine(n,col){
+      const L=ta.value.split('\n'); let p=0; for(let i=0;i<n-1&&i<L.length;i++) p+=L[i].length+1;
+      p=Math.min(ta.value.length,p+(col||0)); ta.focus(); ta.setSelectionRange(p,p);
+      ta.scrollTop=Math.max(0,(n-1)*20-ta.clientHeight/3); ta.scrollLeft=0; sync();
+    },
     insertAt(idx,text){ta.focus();ta.setSelectionRange(idx,idx);ins(text);},
     placeCaretAtMarker(){const i=ta.value.indexOf(CARET);if(i>=0){ta.setRangeText('',i,i+1,'start');ta.setSelectionRange(i,i);ta.dispatchEvent(new Event('input',{bubbles:true}));}}
   };

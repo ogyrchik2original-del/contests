@@ -300,3 +300,12 @@ svg.fig .fhi text,svg.fig .fhi2 text{fill:#1a1f2e}
 [data-fx=off][data-theme=forest]{--scene:url(art/scene-forest-static.svg)}
 [data-fx=off][data-theme=sunset]{--scene:url(art/scene-sunset-static.svg)}
 [data-fx=off][data-theme=space]{--scene:url(art/scene-space-static.svg)}
+
+/* ошибки компиляции */
+.ceit{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);border-left:4px solid #e5484d;font-size:15px;line-height:1.4}
+.celn{font-size:13px;font-weight:700;padding:3px 10px;margin-right:6px}
+.runout .cesrc,.cesrc{font-family:Consolas,Menlo,monospace;font-size:14px;margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--surface2);white-space:pre-wrap;word-break:break-word}
+.cesrc mark{background:#e5484d;color:#fff;border-radius:3px;padding:0 2px}
+.cehint{color:var(--muted);font-size:14px}
+.cefull{margin-top:6px}.cefull summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0}
+.runout:has(.ce){max-height:min(34vh,340px)}
