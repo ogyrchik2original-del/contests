@@ -1,4 +1,4 @@
-const V = 'vc-v60';
+const V = 'vc-v61';
 const SHELL = ['./', './index.html', './style.css', './data.js', './highlight.js', './core.js', './sync.js', './runner.js', './app.js', './compiler.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './materials/index.json', './school/index.json', './catalog.json', './art/scene-light.svg', './art/scene-dark.svg', './art/scene-newyear.svg', './art/scene-forest.svg', './art/scene-sunset.svg', './art/scene-space.svg', './art/scene-light-static.svg', './art/scene-dark-static.svg', './art/scene-newyear-static.svg', './art/scene-forest-static.svg', './art/scene-sunset-static.svg', './art/scene-space-static.svg'];
 const FRESH = /\/(catalog\.json|materials\/|school\/|contests\/|compiler\.js)/;   // сначала сеть, при отказе кэш
@@ -25,7 +25,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === location.origin && FRESH.test(url.pathname)) { e.respondWith(netFirst(req, 3000)); return; }
-  if (url.hostname === 'cdn.jsdelivr.net') {          // Python (Pyodide): один раз скачали, дальше из кэша
+  if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.startsWith('/pyodide/')) {          // Python (Pyodide): один раз скачали, дальше из кэша
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
       if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); }
       return res;
@@ -33,6 +33,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== location.origin) return;
+  if (/\/wasmcc\/p\//.test(url.pathname)) return;       // части компилятора кэширует сам установщик
   if (/\/wasmcc\//.test(url.pathname)) {            // тяжёлый офлайн-компилятор живёт в своём кэше
     e.respondWith(caches.open('vc-wasmcc-v1').then(c => c.match(req.url).then(hit => hit || fetch(req).then(res => { if (res && res.ok && !/\/(clang|lld|sysroot\.tar)$/.test(url.pathname)) c.put(req.url, res.clone()); return res; }))));
     return;
