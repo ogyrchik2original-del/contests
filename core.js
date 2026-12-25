@@ -141,7 +141,7 @@ function createEditor(host, opts){
     '<details class="lint"><summary>Стиль: <b>0</b> замечаний</summary><div class="lintlist"></div></details>';
   const ta=host.querySelector('.ta'), hlc=host.querySelector('.hl code'), gut=host.querySelector('.gut'), sug=host.querySelector('.sugbar'),
         qk=host.querySelector('.qkeys'), lint=host.querySelector('.lint'), lintlist=host.querySelector('.lintlist');
-  ta.value=opts.value||'';
+  ta.value=(opts.value||'').replace(/[ \t]{40,}(?=\n|$)/g,'');   // длинные хвосты пробелов уводят экран вправо, и код будто пропадает
   const lang=opts.lang||'cpp';
   if(lang==='py') lint.style.display='none';
   const SN=lang==='py'?PY_SNIPS:SNIPS, WD=lang==='py'?PY_WORDS:WORDS;
@@ -229,7 +229,7 @@ function createEditor(host, opts){
   ta.addEventListener('scroll',sync);
   ta.addEventListener('keydown',e=>{
     if(e.key==='Tab'&&!e.shiftKey){
-      e.preventDefault();
+      e.preventDefault(); if(e.repeat) return;
       if(curSug.length&&curWord()) accept(curSug[0]); else ins('    ');
     }
   });
@@ -250,7 +250,15 @@ function createEditor(host, opts){
     if(e.inputType==='insertLineBreak'||e.inputType==='insertParagraph'){
       e.preventDefault();
       const ls=v.lastIndexOf('\n',s-1)+1;
-      const indent=v.slice(ls,s).match(/^\s*/)[0];
+      const indent=v.slice(ls,s).match(/^\s*/)[0].slice(0,40);
+      // хвостовые пробелы вокруг курсора убираем вместе с Enter
+      let a=s,z=en; while(a>ls&&/[ \t]/.test(v[a-1])) a--; while(/[ \t]/.test(v[z]||'')) z++;
+      const tail=v[z]===undefined||v[z]==='\n';
+      if(a<s||(tail&&z>en)){
+        ta.setSelectionRange(a,tail?z:en); const opn=v[a-1]==='{'||(lang==='py'&&v[a-1]===':');
+        ins('\n'+indent+(opn?'    ':'')); ta.scrollLeft=0; return;
+      }
+      setTimeout(()=>{ta.scrollLeft=0;},0);
       if(lang==='py'&&v[s-1]===':'){ins('\n'+indent+'    ');}
       else if(v[s-1]==='{'){
         if(v[en]==='}'){ins('\n'+indent+'    \n'+indent);const p=s+1+indent.length+4;ta.setSelectionRange(p,p);}
